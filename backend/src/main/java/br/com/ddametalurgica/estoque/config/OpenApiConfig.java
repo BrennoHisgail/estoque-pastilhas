@@ -49,7 +49,7 @@ public class OpenApiConfig {
                                 MVP do sistema de controle de estoque da DDA Metalúrgica.
 
                                 Projeto Aplicado III - ADS 4ª fase - UniSENAI.
-                                Equipe: Brenno Meurer, Vinicius Barcellos, Pedro Ptelzi e Pedro Luis.
+                                Equipe: Brenno Meurer, Vinicius Barcellos, Pedro Ptelzi, Pedro Luis e Joao Ferrari.
 
                                 ## Autenticação
                                 A API usa a sessão do login por formulário (`POST /login`), guardada no

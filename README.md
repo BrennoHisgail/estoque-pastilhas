@@ -4,7 +4,7 @@ Sistema web para controlar o estoque de pastilhas industriais da **DDA Metalúrg
 
 **Projeto Aplicado III** — ADS 4ª fase — UniSENAI
 Orientador: Prof. Fernando R. Lengler, Dr.
-Equipe: Brenno Meurer, Vinícius Barcellos, Pedro Ptelzi e Pedro Luis
+Equipe: Brenno Meurer, Vinícius Barcellos, Pedro Ptelzi, Pedro Luis e João Ferrari
 
 ---
 
