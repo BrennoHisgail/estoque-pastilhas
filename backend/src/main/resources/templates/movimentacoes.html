@@ -84,7 +84,7 @@
                     <button type="submit" class="botao botao--primario" id="registrar">Registrar lançamento</button>
                     <button type="button" class="botao botao--secundario" id="limpar">Limpar</button>
                     <span class="espacador"></span>
-                    <span class="rota" id="rota">POST /api/movimentacoes/entrada</span>
+                    <span class="rota" id="rota">POST /api/v1/movimentacoes (ENTRADA)</span>
                 </div>
             </div>
         </form>
@@ -114,8 +114,8 @@
                     <h2 class="cartao__titulo">Últimos lançamentos</h2>
                     <span class="selo selo--neutro" id="totalMovs">–</span>
                     <span class="espacador"></span>
-                    <span class="rota">GET /api/movimentacoes</span>
-                    <a th:href="@{/api/relatorios/movimentacoes.csv}" download>Exportar CSV</a>
+                    <span class="rota">GET /api/v1/movimentacoes</span>
+                    <a th:href="@{/api/v1/relatorios/movimentacoes.csv}" download>Exportar CSV</a>
                 </div>
 
                 <div class="tabela-rolavel">

@@ -72,10 +72,10 @@
         Ui.esconder(erro);
         Carregando.linhasTabela(corpoTabela, 6, admin ? 9 : 8);
         const consulta = montarConsulta();
-        rota.textContent = 'GET /api/pastilhas?' + consulta.toString();
+        rota.textContent = 'GET /api/v1/pastilhas?' + consulta.toString();
 
         try {
-            const pg = await Api.get('/api/pastilhas?' + consulta.toString());
+            const pg = await Api.get('/api/v1/pastilhas?' + consulta.toString());
             const itens = pg.content || [];
 
             corpoTabela.replaceChildren();
@@ -97,7 +97,7 @@
 
     async function carregarCategorias() {
         try {
-            const lista = await Api.get('/api/pastilhas/categorias');
+            const lista = await Api.get('/api/v1/pastilhas/categorias');
             lista.forEach((c) => {
                 const opcao = document.createElement('option');
                 opcao.value = c;
@@ -123,11 +123,11 @@
                 if (!confirmado) {
                     return;
                 }
-                await Api.remove('/api/pastilhas/' + paraInativar);
+                await Api.remove('/api/v1/pastilhas/' + paraInativar);
                 Toast.ok('Pastilha inativada.');
                 await carregar();
             } else if (paraReativar) {
-                await Api.patch('/api/pastilhas/' + paraReativar + '/reativar');
+                await Api.patch('/api/v1/pastilhas/' + paraReativar + '/reativar');
                 Toast.ok('Pastilha reativada.');
                 await carregar();
             }

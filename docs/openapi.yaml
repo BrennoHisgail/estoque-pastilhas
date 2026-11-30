@@ -10,7 +10,7 @@ info:
 
     ## Autenticação
     A API usa a sessão do login por formulário (`POST /login`), guardada no
-    cookie `JSESSIONID`. Sem sessão válida, as rotas de `/api` respondem **401**.
+    cookie `JSESSIONID`. Sem sessão válida, as rotas de `/api/v1` respondem **401**.
 
     ## CSRF
     Toda requisição que altera dados (POST, PUT, PATCH, DELETE) precisa enviar o
@@ -43,7 +43,7 @@ tags:
 - description: Gestão de usuários do sistema
   name: Usuários
 paths:
-  /api/alertas/reposicao:
+  /api/v1/alertas/reposicao:
     get:
       description: |-
         Pastilhas que chegaram no nível mínimo, as mais críticas primeiro.
@@ -77,10 +77,14 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Dados inválidos (corpo, parâmetro ou validação)"
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão
@@ -95,7 +99,7 @@ paths:
       summary: Itens que precisam de reposição
       tags:
       - Indicadores
-  /api/dashboard/indicadores:
+  /api/v1/dashboard/indicadores:
     get:
       description: |-
         Itens cadastrados, itens em falta, valor em estoque e últimas movimentações.
@@ -110,10 +114,14 @@ paths:
                 $ref: "#/components/schemas/IndicadoresResponse"
           description: OK
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão
@@ -128,7 +136,7 @@ paths:
       summary: Números do painel
       tags:
       - Indicadores
-  /api/indicadores/estoque:
+  /api/v1/indicadores/estoque:
     get:
       description: |-
         Calcula os indicadores de cada pastilha ativa a partir das movimentações dos últimos N dias. A lista vem na ordem da Curva ABC.
@@ -160,10 +168,14 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Dados inválidos (corpo, parâmetro ou validação)"
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão
@@ -178,7 +190,7 @@ paths:
       summary: "Ponto de Pedido, Giro, Cobertura e Curva ABC"
       tags:
       - Indicadores
-  /api/movimentacoes:
+  /api/v1/movimentacoes:
     get:
       description: |-
         Filtra por pastilha e por período, do mais novo para o mais antigo.
@@ -246,10 +258,14 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Dados inválidos (corpo, parâmetro ou validação)"
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão
@@ -264,13 +280,12 @@ paths:
       summary: Consulta o histórico
       tags:
       - Movimentações
-  /api/movimentacoes/entrada:
     post:
       description: |-
-        Soma a quantidade no saldo da pastilha.
+        tipo ENTRADA soma a quantidade no saldo da pastilha; SAIDA subtrai e, se não houver estoque suficiente, devolve erro.
 
         **Perfil:** ADMIN ou OPERADOR
-      operationId: entrada
+      operationId: registrar
       requestBody:
         content:
           application/json:
@@ -283,7 +298,7 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/MovimentacaoResponse"
-          description: Entrada registrada
+          description: Movimentação registrada
           headers:
             Location:
               description: Endereço do registro criado
@@ -295,72 +310,14 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Dados inválidos (corpo, parâmetro ou validação)"
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ProblemDetail"
-          description: Perfil sem permissão ou token CSRF ausente
-        "404":
-          content:
             application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ProblemDetail"
-          description: Pastilha não encontrada
-        "422":
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ProblemDetail"
-          description: Pastilha inativa
-        "500":
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ProblemDetail"
-          description: Erro inesperado no servidor
-      security:
-      - csrf: []
-        sessao: []
-      summary: Registra uma entrada
-      tags:
-      - Movimentações
-  /api/movimentacoes/saida:
-    post:
-      description: |-
-        Subtrai do saldo. Se não houver estoque suficiente, devolve erro.
-
-        **Perfil:** ADMIN ou OPERADOR
-      operationId: saida
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/MovimentacaoRequest"
-        required: true
-      responses:
-        "201":
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/MovimentacaoResponse"
-          description: Saída registrada
-          headers:
-            Location:
-              description: Endereço do registro criado
-              style: simple
-        "400":
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ProblemDetail"
-          description: "Dados inválidos (corpo, parâmetro ou validação)"
-        "401":
-          description: "Sem sessão: faça login em POST /login"
-        "403":
-          content:
-            application/json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão ou token CSRF ausente
@@ -385,10 +342,10 @@ paths:
       security:
       - csrf: []
         sessao: []
-      summary: Registra uma saída
+      summary: Registra uma entrada ou saída
       tags:
       - Movimentações
-  /api/movimentacoes/{id}:
+  /api/v1/movimentacoes/{id}:
     get:
       description: |-
         É o endereço devolvido no cabeçalho Location ao registrar entrada ou saída.
@@ -416,10 +373,14 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Dados inválidos (corpo, parâmetro ou validação)"
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão
@@ -440,7 +401,7 @@ paths:
       summary: Busca uma movimentação pelo id
       tags:
       - Movimentações
-  /api/pastilhas:
+  /api/v1/pastilhas:
     get:
       description: '**Perfil:** ADMIN ou OPERADOR'
       operationId: listar_1
@@ -512,10 +473,14 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Dados inválidos (corpo, parâmetro ou validação)"
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão
@@ -560,10 +525,14 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Dados inválidos (corpo, parâmetro ou validação)"
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão ou token CSRF ausente
@@ -585,7 +554,7 @@ paths:
       summary: Cadastra uma pastilha nova
       tags:
       - Pastilhas
-  /api/pastilhas/categorias:
+  /api/v1/pastilhas/categorias:
     get:
       description: '**Perfil:** ADMIN ou OPERADOR'
       operationId: listarCategorias
@@ -599,10 +568,14 @@ paths:
                   type: string
           description: OK
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão
@@ -617,7 +590,7 @@ paths:
       summary: Lista as categorias cadastradas
       tags:
       - Pastilhas
-  /api/pastilhas/{id}:
+  /api/v1/pastilhas/{id}:
     delete:
       description: |-
         Não apaga do banco, só marca como inativa para não perder o histórico.
@@ -641,10 +614,14 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Dados inválidos (corpo, parâmetro ou validação)"
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão ou token CSRF ausente
@@ -690,10 +667,14 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Dados inválidos (corpo, parâmetro ou validação)"
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão
@@ -744,10 +725,14 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Dados inválidos (corpo, parâmetro ou validação)"
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão ou token CSRF ausente
@@ -775,7 +760,7 @@ paths:
       summary: Altera os dados de uma pastilha
       tags:
       - Pastilhas
-  /api/pastilhas/{id}/nivel-minimo:
+  /api/v1/pastilhas/{id}/nivel-minimo:
     patch:
       description: '**Perfil:** ADMIN'
       operationId: alterarNivelMinimo
@@ -806,10 +791,14 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Dados inválidos (corpo, parâmetro ou validação)"
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão ou token CSRF ausente
@@ -831,7 +820,7 @@ paths:
       summary: Altera só o nível mínimo da pastilha
       tags:
       - Pastilhas
-  /api/pastilhas/{id}/reativar:
+  /api/v1/pastilhas/{id}/reativar:
     patch:
       description: '**Perfil:** ADMIN'
       operationId: reativar_1
@@ -856,10 +845,14 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Dados inválidos (corpo, parâmetro ou validação)"
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão ou token CSRF ausente
@@ -881,7 +874,7 @@ paths:
       summary: Volta a pastilha para ativa
       tags:
       - Pastilhas
-  /api/relatorios/estoque.csv:
+  /api/v1/relatorios/estoque.csv:
     get:
       description: |-
         Todas as pastilhas ativas com saldo e valor.
@@ -897,10 +890,14 @@ paths:
                 format: binary
           description: Arquivo CSV (separador ;)
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão
@@ -915,7 +912,7 @@ paths:
       summary: Posição do estoque em CSV
       tags:
       - Relatórios
-  /api/relatorios/movimentacoes.csv:
+  /api/v1/relatorios/movimentacoes.csv:
     get:
       description: |-
         Mesmos filtros do histórico, sem paginação.
@@ -959,10 +956,14 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Dados inválidos (corpo, parâmetro ou validação)"
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão
@@ -977,7 +978,7 @@ paths:
       summary: Movimentações em CSV
       tags:
       - Relatórios
-  /api/usuarios:
+  /api/v1/usuarios:
     get:
       description: '**Perfil:** ADMIN'
       operationId: listar
@@ -1036,10 +1037,14 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Dados inválidos (corpo, parâmetro ou validação)"
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão
@@ -1081,10 +1086,14 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Dados inválidos (corpo, parâmetro ou validação)"
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão ou token CSRF ausente
@@ -1106,7 +1115,7 @@ paths:
       summary: Cadastra um usuário novo
       tags:
       - Usuários
-  /api/usuarios/{id}:
+  /api/v1/usuarios/{id}:
     delete:
       description: |-
         Não apaga do banco, só marca como inativo para não perder o histórico.
@@ -1130,10 +1139,14 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Dados inválidos (corpo, parâmetro ou validação)"
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão ou token CSRF ausente
@@ -1185,10 +1198,14 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Dados inválidos (corpo, parâmetro ou validação)"
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão
@@ -1239,10 +1256,14 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Dados inválidos (corpo, parâmetro ou validação)"
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão ou token CSRF ausente
@@ -1264,7 +1285,7 @@ paths:
       summary: Altera o nome e o perfil de um usuário
       tags:
       - Usuários
-  /api/usuarios/{id}/reativar:
+  /api/v1/usuarios/{id}/reativar:
     patch:
       description: '**Perfil:** ADMIN'
       operationId: reativar
@@ -1289,10 +1310,14 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Dados inválidos (corpo, parâmetro ou validação)"
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão ou token CSRF ausente
@@ -1314,7 +1339,7 @@ paths:
       summary: Volta o usuário para ativo
       tags:
       - Usuários
-  /api/usuarios/{id}/senha:
+  /api/v1/usuarios/{id}/senha:
     patch:
       description: '**Perfil:** ADMIN'
       operationId: alterarSenha
@@ -1341,10 +1366,14 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: "Dados inválidos (corpo, parâmetro ou validação)"
         "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
           description: "Sem sessão: faça login em POST /login"
         "403":
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Perfil sem permissão ou token CSRF ausente
@@ -1549,9 +1578,17 @@ components:
         quantidade:
           type: number
           example: 25
+        tipo:
+          type: string
+          description: "ENTRADA soma no saldo, SAIDA subtrai"
+          enum:
+          - ENTRADA
+          - SAIDA
+          example: ENTRADA
       required:
       - pastilhaId
       - quantidade
+      - tipo
     MovimentacaoResponse:
       type: object
       properties:
@@ -1820,7 +1857,7 @@ components:
             quantidade: A quantidade deve ser maior que zero
         instance:
           type: string
-          example: /api/movimentacoes/saida
+          example: /api/v1/movimentacoes
         status:
           type: integer
           format: int32

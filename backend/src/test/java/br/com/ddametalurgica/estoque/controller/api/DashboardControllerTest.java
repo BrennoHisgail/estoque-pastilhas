@@ -47,12 +47,12 @@ class DashboardControllerTest {
     }
 
     @Test
-    @DisplayName("GET /api/dashboard/indicadores devolve todos os numeros do painel")
+    @DisplayName("GET /api/v1/dashboard/indicadores devolve todos os numeros do painel")
     void indicadores() throws Exception {
         when(service.indicadores()).thenReturn(new IndicadoresResponse(
                 12L, 5L, 4L, new BigDecimal("1234.56"), 87L, List.of(emFalta()), List.of()));
 
-        mvc.perform(get("/api/dashboard/indicadores"))
+        mvc.perform(get("/api/v1/dashboard/indicadores"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.itensCadastrados").value(12))
                 .andExpect(jsonPath("$.categorias").value(5))
@@ -65,11 +65,11 @@ class DashboardControllerTest {
     }
 
     @Test
-    @DisplayName("GET /api/alertas/reposicao usa o limite 50 quando nao informam")
+    @DisplayName("GET /api/v1/alertas/reposicao usa o limite 50 quando nao informam")
     void limitePadrao() throws Exception {
         when(service.alertasReposicao(50)).thenReturn(List.of(emFalta()));
 
-        mvc.perform(get("/api/alertas/reposicao"))
+        mvc.perform(get("/api/v1/alertas/reposicao"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
 
@@ -77,11 +77,11 @@ class DashboardControllerTest {
     }
 
     @Test
-    @DisplayName("GET /api/alertas/reposicao respeita o limite informado")
+    @DisplayName("GET /api/v1/alertas/reposicao respeita o limite informado")
     void limiteInformado() throws Exception {
         when(service.alertasReposicao(5)).thenReturn(List.of());
 
-        mvc.perform(get("/api/alertas/reposicao").param("limite", "5"))
+        mvc.perform(get("/api/v1/alertas/reposicao").param("limite", "5"))
                 .andExpect(status().isOk());
 
         verify(service).alertasReposicao(5);
@@ -91,7 +91,7 @@ class DashboardControllerTest {
     @DisplayName("limite zero ou negativo devolve 400 em vez de estourar erro 500")
     void recusaLimiteInvalido() throws Exception {
         for (String limite : List.of("0", "-1")) {
-            mvc.perform(get("/api/alertas/reposicao").param("limite", limite))
+            mvc.perform(get("/api/v1/alertas/reposicao").param("limite", limite))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.title").value("Dados inválidos"))
                     .andExpect(jsonPath("$.erros.limite").exists());
@@ -103,7 +103,7 @@ class DashboardControllerTest {
     @Test
     @DisplayName("limite absurdo devolve 400, para não puxar o catálogo inteiro")
     void recusaLimiteGrandeDemais() throws Exception {
-        mvc.perform(get("/api/alertas/reposicao").param("limite", "5000"))
+        mvc.perform(get("/api/v1/alertas/reposicao").param("limite", "5000"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.erros.limite").exists());
     }
@@ -111,7 +111,7 @@ class DashboardControllerTest {
     @Test
     @DisplayName("limite que não é número devolve 400")
     void recusaLimiteNaoNumerico() throws Exception {
-        mvc.perform(get("/api/alertas/reposicao").param("limite", "muitos"))
+        mvc.perform(get("/api/v1/alertas/reposicao").param("limite", "muitos"))
                 .andExpect(status().isBadRequest());
     }
 }

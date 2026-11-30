@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 // Endpoints de entrada, saida e historico de movimentacoes
 @RestController
-@RequestMapping("/api/movimentacoes")
+@RequestMapping("/api/v1/movimentacoes")
 @Tag(name = "Movimentações", description = "Entradas, saídas e histórico do estoque")
 public class MovimentacaoController {
 
@@ -39,30 +39,18 @@ public class MovimentacaoController {
         this.service = service;
     }
 
-    @PostMapping("/entrada")
-    @ApiResponse(responseCode = "201", description = "Entrada registrada",
-            headers = @Header(name = "Location", description = "Endereço do registro criado"),
-            content = @Content(schema = @Schema(implementation = MovimentacaoResponse.class)))
-    @ApiResponse(responseCode = "404", description = "Pastilha não encontrada", content = @Content(mediaType = "application/problem+json", schema = @Schema(ref = "#/components/schemas/ProblemDetail")))
-    @ApiResponse(responseCode = "422", description = "Pastilha inativa", content = @Content(mediaType = "application/problem+json", schema = @Schema(ref = "#/components/schemas/ProblemDetail")))
-    @Operation(summary = "Registra uma entrada",
-            description = "Soma a quantidade no saldo da pastilha.")
-    public ResponseEntity<MovimentacaoResponse> entrada(@RequestBody @Valid MovimentacaoRequest dados) {
-        MovimentacaoResponse criada = service.registrarEntrada(dados);
-        return ResponseEntity.created(URI.create("/api/movimentacoes/" + criada.id())).body(criada);
-    }
-
-    @PostMapping("/saida")
-    @ApiResponse(responseCode = "201", description = "Saída registrada",
+    @PostMapping
+    @ApiResponse(responseCode = "201", description = "Movimentação registrada",
             headers = @Header(name = "Location", description = "Endereço do registro criado"),
             content = @Content(schema = @Schema(implementation = MovimentacaoResponse.class)))
     @ApiResponse(responseCode = "404", description = "Pastilha não encontrada", content = @Content(mediaType = "application/problem+json", schema = @Schema(ref = "#/components/schemas/ProblemDetail")))
     @ApiResponse(responseCode = "422", description = "Saldo insuficiente ou pastilha inativa", content = @Content(mediaType = "application/problem+json", schema = @Schema(ref = "#/components/schemas/ProblemDetail")))
-    @Operation(summary = "Registra uma saída",
-            description = "Subtrai do saldo. Se não houver estoque suficiente, devolve erro.")
-    public ResponseEntity<MovimentacaoResponse> saida(@RequestBody @Valid MovimentacaoRequest dados) {
-        MovimentacaoResponse criada = service.registrarSaida(dados);
-        return ResponseEntity.created(URI.create("/api/movimentacoes/" + criada.id())).body(criada);
+    @Operation(summary = "Registra uma entrada ou saída",
+            description = "tipo ENTRADA soma a quantidade no saldo da pastilha; SAIDA subtrai e, "
+                    + "se não houver estoque suficiente, devolve erro.")
+    public ResponseEntity<MovimentacaoResponse> registrar(@RequestBody @Valid MovimentacaoRequest dados) {
+        MovimentacaoResponse criada = service.registrar(dados);
+        return ResponseEntity.created(URI.create("/api/v1/movimentacoes/" + criada.id())).body(criada);
     }
 
     @GetMapping("/{id}")

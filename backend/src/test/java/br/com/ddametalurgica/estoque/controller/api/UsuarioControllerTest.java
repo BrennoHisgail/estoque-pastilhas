@@ -63,13 +63,13 @@ class UsuarioControllerTest {
     }
 
     @Test
-    @DisplayName("GET /api/usuarios devolve a pagina com os filtros repassados")
+    @DisplayName("GET /api/v1/usuarios devolve a pagina com os filtros repassados")
     void lista() throws Exception {
         Page<UsuarioResponse> pagina = new PageImpl<>(
                 List.of(resposta(1L, "fulana@dda.com.br")), PageRequest.of(0, 20), 1);
         when(service.listar(anyString(), anyBoolean(), any())).thenReturn(pagina);
 
-        mvc.perform(get("/api/usuarios").param("busca", "fulana"))
+        mvc.perform(get("/api/v1/usuarios").param("busca", "fulana"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].email").value("fulana@dda.com.br"));
 
@@ -77,33 +77,33 @@ class UsuarioControllerTest {
     }
 
     @Test
-    @DisplayName("GET /api/usuarios/{id} inexistente devolve 404")
+    @DisplayName("GET /api/v1/usuarios/{id} inexistente devolve 404")
     void buscarInexistente() throws Exception {
         when(service.buscarPorId(99L)).thenThrow(new RecursoNaoEncontradoException("Usuário 99 não encontrado."));
 
-        mvc.perform(get("/api/usuarios/99"))
+        mvc.perform(get("/api/v1/usuarios/99"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Usuário 99 não encontrado."));
     }
 
     @Test
-    @DisplayName("POST /api/usuarios devolve 201 com o cabecalho Location")
+    @DisplayName("POST /api/v1/usuarios devolve 201 com o cabecalho Location")
     void criaComLocation() throws Exception {
         when(service.criar(any())).thenReturn(resposta(7L, "nova@dda.com.br"));
 
-        mvc.perform(post("/api/usuarios").with(csrf())
+        mvc.perform(post("/api/v1/usuarios").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(
                                 new UsuarioCreateRequest("Nova", "nova@dda.com.br", "senha12345", PerfilUsuario.OPERADOR))))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", "/api/usuarios/7"))
+                .andExpect(header().string("Location", "/api/v1/usuarios/7"))
                 .andExpect(jsonPath("$.id").value(7));
     }
 
     @Test
     @DisplayName("POST com senha curta devolve 400")
     void recusaSenhaCurta() throws Exception {
-        mvc.perform(post("/api/usuarios").with(csrf())
+        mvc.perform(post("/api/v1/usuarios").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(
                                 new UsuarioCreateRequest("Nova", "nova@dda.com.br", "123", PerfilUsuario.OPERADOR))))
@@ -118,7 +118,7 @@ class UsuarioControllerTest {
     void recusaEmailDuplicado() throws Exception {
         when(service.criar(any())).thenThrow(new RegraNegocioException("Já existe um usuário com o e-mail x@dda.com.br."));
 
-        mvc.perform(post("/api/usuarios").with(csrf())
+        mvc.perform(post("/api/v1/usuarios").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(
                                 new UsuarioCreateRequest("X", "x@dda.com.br", "senha12345", PerfilUsuario.OPERADOR))))
@@ -127,11 +127,11 @@ class UsuarioControllerTest {
     }
 
     @Test
-    @DisplayName("PUT /api/usuarios/{id} devolve 200 com o usuario alterado")
+    @DisplayName("PUT /api/v1/usuarios/{id} devolve 200 com o usuario alterado")
     void atualiza() throws Exception {
         when(service.atualizar(eq(1L), any())).thenReturn(resposta(1L, "fulana@dda.com.br"));
 
-        mvc.perform(put("/api/usuarios/1").with(csrf())
+        mvc.perform(put("/api/v1/usuarios/1").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(new UsuarioUpdateRequest("Fulana", PerfilUsuario.ADMIN))))
                 .andExpect(status().isOk())
@@ -141,7 +141,7 @@ class UsuarioControllerTest {
     @Test
     @DisplayName("PATCH senha devolve 204")
     void alteraSenha() throws Exception {
-        mvc.perform(patch("/api/usuarios/1/senha").with(csrf())
+        mvc.perform(patch("/api/v1/usuarios/1/senha").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(new AlterarSenhaRequest("novaSenha123"))))
                 .andExpect(status().isNoContent());
@@ -150,9 +150,9 @@ class UsuarioControllerTest {
     }
 
     @Test
-    @DisplayName("DELETE /api/usuarios/{id} devolve 204")
+    @DisplayName("DELETE /api/v1/usuarios/{id} devolve 204")
     void inativa() throws Exception {
-        mvc.perform(delete("/api/usuarios/1").with(csrf()))
+        mvc.perform(delete("/api/v1/usuarios/1").with(csrf()))
                 .andExpect(status().isNoContent());
 
         verify(service).inativar(1L);
@@ -164,7 +164,7 @@ class UsuarioControllerTest {
         org.mockito.Mockito.doThrow(new RegraNegocioException("Você não pode inativar o próprio usuário."))
                 .when(service).inativar(1L);
 
-        mvc.perform(delete("/api/usuarios/1").with(csrf()))
+        mvc.perform(delete("/api/v1/usuarios/1").with(csrf()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("Você não pode inativar o próprio usuário."));
     }
@@ -174,7 +174,7 @@ class UsuarioControllerTest {
     void reativa() throws Exception {
         when(service.reativar(1L)).thenReturn(resposta(1L, "fulana@dda.com.br"));
 
-        mvc.perform(patch("/api/usuarios/1/reativar").with(csrf()))
+        mvc.perform(patch("/api/v1/usuarios/1/reativar").with(csrf()))
                 .andExpect(status().isOk());
     }
 }

@@ -1,17 +1,22 @@
 package br.com.ddametalurgica.estoque.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.net.URI;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 // Configuracao do login e das permissoes (ADMIN e OPERADOR).
@@ -26,7 +31,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, ObjectMapper mapper) throws Exception {
         AntPathRequestMatcher apiMatcher = new AntPathRequestMatcher("/api/**");
 
         http
@@ -36,16 +41,16 @@ public class SecurityConfig {
 
                         // Pastilhas: qualquer um que esteja logado consulta;
                         // so ADMIN cadastra, edita, inativa ou muda o nivel minimo
-                        .requestMatchers(HttpMethod.GET, "/api/pastilhas/**").authenticated()
-                        .requestMatchers("/api/pastilhas/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/pastilhas/**").authenticated()
+                        .requestMatchers("/api/v1/pastilhas/**").hasRole("ADMIN")
 
                         // Movimentacao, painel, indicadores e relatorios: OPERADOR tambem usa no dia a dia
-                        .requestMatchers("/api/movimentacoes/**").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/dashboard/**", "/api/alertas/**",
-                                "/api/indicadores/**", "/api/relatorios/**").authenticated()
+                        .requestMatchers("/api/v1/movimentacoes/**").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/dashboard/**", "/api/v1/alertas/**",
+                                "/api/v1/indicadores/**", "/api/v1/relatorios/**").authenticated()
 
                         // Gestao de usuarios: so ADMIN
-                        .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/usuarios/**").hasRole("ADMIN")
 
                         // Telas: cadastro/edicao de pastilha e gestao de usuario sao so do ADMIN
                         .requestMatchers("/pastilhas/nova", "/pastilhas/*/editar").hasRole("ADMIN")
@@ -65,28 +70,50 @@ public class SecurityConfig {
                         .logoutSuccessUrl("/login?saiu=true")
                         .deleteCookies("JSESSIONID"))
 
-                // Na API: 401/403 em JSON em vez de redirecionar para o login,
-                // para o api.js detectar a sessao expirada
+                // Na API: 401/403 em ProblemDetail (application/problem+json), no mesmo
+                // formato do ApiExceptionHandler, em vez de redirecionar para o login.
+                // O api.js usa o 401 para detectar a sessao expirada.
                 .exceptionHandling(ex -> ex
-                        .defaultAuthenticationEntryPointFor(
-                                new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), apiMatcher)
-                        .defaultAccessDeniedHandlerFor(this::acessoNegadoEmJson, apiMatcher))
+                        .defaultAuthenticationEntryPointFor((requisicao, resposta, excecao) ->
+                                escreverProblema(mapper, requisicao, resposta, HttpStatus.UNAUTHORIZED,
+                                        "Não autenticado", "Faça login para acessar este recurso."),
+                                apiMatcher)
+                        .defaultAccessDeniedHandlerFor((requisicao, resposta, excecao) -> {
+                            // O token CSRF fica guardado na sessao: se ela expirou, o filtro de
+                            // CSRF barra o POST antes da autenticacao. Para o cliente, isso e
+                            // sessao expirada (401), nao falta de permissao (403).
+                            if (excecao instanceof CsrfException && sessaoExpirada(requisicao)) {
+                                escreverProblema(mapper, requisicao, resposta, HttpStatus.UNAUTHORIZED,
+                                        "Não autenticado", "Sua sessão expirou. Faça login novamente.");
+                                return;
+                            }
+                            escreverProblema(mapper, requisicao, resposta, HttpStatus.FORBIDDEN,
+                                    "Acesso negado", excecao instanceof CsrfException
+                                            ? "Token CSRF ausente ou inválido. Recarregue a página e tente de novo."
+                                            : "Você não tem permissão para esta ação.");
+                        }, apiMatcher))
 
                 .csrf(Customizer.withDefaults());
 
         return http.build();
     }
 
-    // 403 no mesmo formato ProblemDetail do ApiExceptionHandler
-    private void acessoNegadoEmJson(jakarta.servlet.http.HttpServletRequest requisicao,
-                                     jakarta.servlet.http.HttpServletResponse resposta,
-                                     org.springframework.security.access.AccessDeniedException excecao)
-            throws IOException {
-        resposta.setStatus(HttpStatus.FORBIDDEN.value());
-        resposta.setContentType(MediaType.APPLICATION_JSON_VALUE);
+    // O navegador mandou um cookie de sessao, mas ela nao existe mais no servidor
+    private static boolean sessaoExpirada(HttpServletRequest requisicao) {
+        return requisicao.getRequestedSessionId() != null && !requisicao.isRequestedSessionIdValid();
+    }
+
+    // Grava o erro de seguranca como ProblemDetail (RFC 7807). Usa o ObjectMapper
+    // do Spring, que ja sabe serializar ProblemDetail igual aos demais erros da API.
+    private static void escreverProblema(ObjectMapper mapper, HttpServletRequest requisicao,
+                                         HttpServletResponse resposta, HttpStatus status,
+                                         String titulo, String mensagem) throws IOException {
+        ProblemDetail detalhe = ProblemDetail.forStatusAndDetail(status, mensagem);
+        detalhe.setTitle(titulo);
+        detalhe.setInstance(URI.create(requisicao.getRequestURI()));
+        resposta.setStatus(status.value());
+        resposta.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         resposta.setCharacterEncoding("UTF-8");
-        resposta.getWriter().write(
-                "{\"title\":\"Acesso negado\",\"status\":403,"
-                        + "\"detail\":\"Você não tem permissão para esta ação.\"}");
+        mapper.writeValue(resposta.getWriter(), detalhe);
     }
 }

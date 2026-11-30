@@ -43,7 +43,7 @@
         Carregando.linhasTabela(corpoTabela, 6, 9);
         ['kpiA', 'kpiB', 'kpiC', 'kpiPp'].forEach((id) => Carregando.valor(document.getElementById(id)));
 
-        const url = '/api/indicadores/estoque?dias=' + dias.value;
+        const url = '/api/v1/indicadores/estoque?dias=' + dias.value;
         rota.textContent = 'GET ' + url;
 
         try {

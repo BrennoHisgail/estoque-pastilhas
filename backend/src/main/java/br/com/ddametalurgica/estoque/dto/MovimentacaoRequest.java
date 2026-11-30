@@ -1,14 +1,21 @@
 package br.com.ddametalurgica.estoque.dto;
 
+import br.com.ddametalurgica.estoque.domain.TipoMovimentacao;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 
-// Corpo da requisicao de entrada ou saida
+// Corpo da requisicao de entrada ou saida. O tipo vem no corpo, e nao na URL,
+// para a rota representar o recurso (movimentacoes) e nao a acao.
 @Schema(description = "Dados de uma movimentação de estoque")
 public record MovimentacaoRequest(
+
+        @Schema(description = "ENTRADA soma no saldo, SAIDA subtrai", example = "ENTRADA",
+                allowableValues = {"ENTRADA", "SAIDA"})
+        @NotNull(message = "O tipo é obrigatório (ENTRADA ou SAIDA)")
+        TipoMovimentacao tipo,
 
         @Schema(example = "1")
         @NotNull(message = "A pastilha é obrigatória")

@@ -1,4 +1,4 @@
-/* Tela do painel inicial. Busca os numeros em /api/dashboard/indicadores */
+/* Tela do painel inicial. Busca os numeros em /api/v1/dashboard/indicadores */
 
 (function () {
 
@@ -58,7 +58,7 @@
     async function carregar() {
         mostrarEsqueletos();
         try {
-            const d = await Api.get('/api/dashboard/indicadores');
+            const d = await Api.get('/api/v1/dashboard/indicadores');
 
             document.getElementById('kpiItens').textContent = Fmt.inteiro(d.itensCadastrados);
             document.getElementById('kpiCategorias').textContent =

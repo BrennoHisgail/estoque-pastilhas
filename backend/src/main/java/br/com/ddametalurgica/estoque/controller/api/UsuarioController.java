@@ -33,7 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 // Endpoints da gestao de usuarios. Acesso restrito a ADMIN (ver SecurityConfig).
 @RestController
-@RequestMapping("/api/usuarios")
+@RequestMapping("/api/v1/usuarios")
 @Tag(name = "Usuários", description = "Gestão de usuários do sistema")
 public class UsuarioController {
 
@@ -67,7 +67,7 @@ public class UsuarioController {
     @Operation(summary = "Cadastra um usuário novo")
     public ResponseEntity<UsuarioResponse> criar(@RequestBody @Valid UsuarioCreateRequest dados) {
         UsuarioResponse criado = service.criar(dados);
-        return ResponseEntity.created(URI.create("/api/usuarios/" + criado.id())).body(criado);
+        return ResponseEntity.created(URI.create("/api/v1/usuarios/" + criado.id())).body(criado);
     }
 
     @PutMapping("/{id}")

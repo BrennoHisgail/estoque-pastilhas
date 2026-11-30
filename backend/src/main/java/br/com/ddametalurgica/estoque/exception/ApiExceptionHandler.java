@@ -101,7 +101,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return detalhe;
     }
 
-    // Parametro com o tipo errado, por exemplo /api/pastilhas/abc
+    // Parametro com o tipo errado, por exemplo /api/v1/pastilhas/abc
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ProblemDetail tipoInvalido(MethodArgumentTypeMismatchException ex) {
         return problema(HttpStatus.BAD_REQUEST, "Dados inválidos",

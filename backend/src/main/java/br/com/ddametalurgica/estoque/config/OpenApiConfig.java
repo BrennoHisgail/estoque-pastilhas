@@ -53,7 +53,7 @@ public class OpenApiConfig {
 
                                 ## Autenticação
                                 A API usa a sessão do login por formulário (`POST /login`), guardada no
-                                cookie `JSESSIONID`. Sem sessão válida, as rotas de `/api` respondem **401**.
+                                cookie `JSESSIONID`. Sem sessão válida, as rotas de `/api/v1` respondem **401**.
 
                                 ## CSRF
                                 Toda requisição que altera dados (POST, PUT, PATCH, DELETE) precisa enviar o
@@ -108,10 +108,10 @@ public class OpenApiConfig {
 
     // Espelha as regras de autorizacao da SecurityConfig
     static String perfilExigido(String caminho, PathItem.HttpMethod metodo) {
-        if (caminho.startsWith("/api/usuarios")) {
+        if (caminho.startsWith("/api/v1/usuarios")) {
             return "ADMIN";
         }
-        if (caminho.startsWith("/api/pastilhas") && metodo != PathItem.HttpMethod.GET) {
+        if (caminho.startsWith("/api/v1/pastilhas") && metodo != PathItem.HttpMethod.GET) {
             return "ADMIN";
         }
         return "ADMIN ou OPERADOR";
@@ -141,11 +141,8 @@ public class OpenApiConfig {
         if (recebeDados) {
             respostas.putIfAbsent("400", erro("Dados inválidos (corpo, parâmetro ou validação)"));
         }
-        respostas.putIfAbsent("401", new ApiResponse().description("Sem sessão: faça login em POST /login"));
-        respostas.putIfAbsent("403", new ApiResponse()
-                .description(alteraDados ? "Perfil sem permissão ou token CSRF ausente" : "Perfil sem permissão")
-                .content(new Content().addMediaType("application/json",
-                        new MediaType().schema(new Schema<>().$ref(PROBLEMA)))));
+        respostas.putIfAbsent("401", erro("Sem sessão: faça login em POST /login"));
+        respostas.putIfAbsent("403", erro(alteraDados ? "Perfil sem permissão ou token CSRF ausente" : "Perfil sem permissão"));
         if (caminho.contains("{id}")) {
             respostas.putIfAbsent("404", erro("Registro não encontrado"));
         }
@@ -195,7 +192,7 @@ public class OpenApiConfig {
                 .addProperty("status", new IntegerSchema().example(422))
                 .addProperty("detail", new StringSchema()
                         .example("Saldo insuficiente: a pastilha CNMG120408 tem 10 UN em estoque, e a saída pede 25."))
-                .addProperty("instance", new StringSchema().example("/api/movimentacoes/saida"))
+                .addProperty("instance", new StringSchema().example("/api/v1/movimentacoes"))
                 .addProperty("erros", new MapSchema()
                         .additionalProperties(new StringSchema())
                         .description("Só em erros de validação: mensagem por campo")

@@ -67,14 +67,14 @@ class SessaoNoBancoTest {
 
         // a proxima requisicao leva so o cookie: o login e recuperado do banco,
         // como aconteceria se ela caisse na outra instancia
-        mvc.perform(get("/api/pastilhas").cookie(cookie))
+        mvc.perform(get("/api/v1/pastilhas").cookie(cookie))
                 .andExpect(status().isOk());
     }
 
     @Test
     @DisplayName("sem o cookie de sessão a API continua respondendo 401")
     void semCookieNaoEntra() throws Exception {
-        mvc.perform(get("/api/pastilhas"))
+        mvc.perform(get("/api/v1/pastilhas"))
                 .andExpect(status().isUnauthorized());
     }
 }

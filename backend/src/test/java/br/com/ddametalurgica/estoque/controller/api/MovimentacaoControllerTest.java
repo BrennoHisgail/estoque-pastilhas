@@ -43,8 +43,12 @@ import org.springframework.test.web.servlet.MockMvc;
 @WithMockUser(roles = "OPERADOR")
 class MovimentacaoControllerTest {
 
+    private static final String CORPO_SAIDA = """
+            {"tipo":"SAIDA","pastilhaId":1,"quantidade":25}
+            """;
+
     private static final String CORPO_VALIDO = """
-            {"pastilhaId":1,"quantidade":25,"documento":"NF 12345",
+            {"tipo":"ENTRADA","pastilhaId":1,"quantidade":25,"documento":"NF 12345",
              "origemDestino":"Fornecedor Sandvik","observacao":"recebido"}
             """;
 
@@ -62,25 +66,25 @@ class MovimentacaoControllerTest {
     }
 
     @Test
-    @DisplayName("POST /entrada devolve 201 com o saldo resultante e o Location")
+    @DisplayName("POST com tipo ENTRADA devolve 201 com o saldo resultante e o Location")
     void registraEntrada() throws Exception {
-        when(service.registrarEntrada(any())).thenReturn(resposta(TipoMovimentacao.ENTRADA, "125"));
+        when(service.registrar(any())).thenReturn(resposta(TipoMovimentacao.ENTRADA, "125"));
 
-        mvc.perform(post("/api/movimentacoes/entrada").with(csrf())
+        mvc.perform(post("/api/v1/movimentacoes").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(CORPO_VALIDO))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", "/api/movimentacoes/10"))
+                .andExpect(header().string("Location", "/api/v1/movimentacoes/10"))
                 .andExpect(jsonPath("$.tipo").value("ENTRADA"))
                 .andExpect(jsonPath("$.saldoApos").value(125));
     }
 
     @Test
-    @DisplayName("POST /saida devolve 201 com o saldo resultante")
+    @DisplayName("POST com tipo SAIDA devolve 201 com o saldo resultante")
     void registraSaida() throws Exception {
-        when(service.registrarSaida(any())).thenReturn(resposta(TipoMovimentacao.SAIDA, "75"));
+        when(service.registrar(any())).thenReturn(resposta(TipoMovimentacao.SAIDA, "75"));
 
-        mvc.perform(post("/api/movimentacoes/saida").with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content(CORPO_VALIDO))
+        mvc.perform(post("/api/v1/movimentacoes").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(CORPO_SAIDA))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.tipo").value("SAIDA"))
                 .andExpect(jsonPath("$.saldoApos").value(75));
@@ -89,11 +93,11 @@ class MovimentacaoControllerTest {
     @Test
     @DisplayName("saída sem saldo devolve 422 com a mensagem para o usuário")
     void saldoInsuficiente() throws Exception {
-        when(service.registrarSaida(any())).thenThrow(new OperacaoNaoPermitidaException(
+        when(service.registrar(any())).thenThrow(new OperacaoNaoPermitidaException(
                 "Saldo insuficiente: a pastilha CNMG120408 tem 10 UN em estoque, e a saída pede 25."));
 
-        mvc.perform(post("/api/movimentacoes/saida").with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content(CORPO_VALIDO))
+        mvc.perform(post("/api/v1/movimentacoes").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(CORPO_SAIDA))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.title").value("Operação não permitida"))
                 .andExpect(jsonPath("$.detail").value(
@@ -103,10 +107,10 @@ class MovimentacaoControllerTest {
     @Test
     @DisplayName("movimentação em pastilha inexistente devolve 404")
     void pastilhaInexistente() throws Exception {
-        when(service.registrarEntrada(any()))
+        when(service.registrar(any()))
                 .thenThrow(new RecursoNaoEncontradoException("Pastilha 1 não encontrada."));
 
-        mvc.perform(post("/api/movimentacoes/entrada").with(csrf())
+        mvc.perform(post("/api/v1/movimentacoes").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(CORPO_VALIDO))
                 .andExpect(status().isNotFound());
     }
@@ -115,24 +119,37 @@ class MovimentacaoControllerTest {
     @DisplayName("quantidade zero ou negativa devolve 400 sem chamar o service")
     void recusaQuantidadeInvalida() throws Exception {
         for (String quantidade : List.of("0", "-5")) {
-            mvc.perform(post("/api/movimentacoes/entrada").with(csrf())
+            mvc.perform(post("/api/v1/movimentacoes").with(csrf())
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"pastilhaId\":1,\"quantidade\":" + quantidade + "}"))
+                            .content("{\"tipo\":\"ENTRADA\",\"pastilhaId\":1,\"quantidade\":" + quantidade + "}"))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.erros.quantidade").exists());
         }
 
-        verify(service, never()).registrarEntrada(any());
+        verify(service, never()).registrar(any());
     }
 
     @Test
-    @DisplayName("requisição sem pastilha e sem quantidade devolve 400 apontando os dois campos")
+    @DisplayName("requisição sem tipo, pastilha e quantidade devolve 400 apontando os três campos")
     void recusaCamposObrigatorios() throws Exception {
-        mvc.perform(post("/api/movimentacoes/saida").with(csrf())
+        mvc.perform(post("/api/v1/movimentacoes").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erros.tipo").exists())
                 .andExpect(jsonPath("$.erros.pastilhaId").exists())
                 .andExpect(jsonPath("$.erros.quantidade").exists());
+    }
+
+    @Test
+    @DisplayName("tipo fora de ENTRADA/SAIDA devolve 400 sem chamar o service")
+    void recusaTipoInexistente() throws Exception {
+        mvc.perform(post("/api/v1/movimentacoes").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tipo\":\"TRANSFERENCIA\",\"pastilhaId\":1,\"quantidade\":1}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Dados inválidos"));
+
+        verify(service, never()).registrar(any());
     }
 
     @Test
@@ -140,32 +157,32 @@ class MovimentacaoControllerTest {
     void recusaDocumentoLongoDemais() throws Exception {
         String documento = "X".repeat(61);
 
-        mvc.perform(post("/api/movimentacoes/entrada").with(csrf())
+        mvc.perform(post("/api/v1/movimentacoes").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"pastilhaId\":1,\"quantidade\":1,\"documento\":\"" + documento + "\"}"))
+                        .content("{\"tipo\":\"ENTRADA\",\"pastilhaId\":1,\"quantidade\":1,\"documento\":\"" + documento + "\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.erros.documento").exists());
     }
 
     @Test
-    @DisplayName("GET /api/movimentacoes devolve o historico paginado")
+    @DisplayName("GET /api/v1/movimentacoes devolve o historico paginado")
     void historico() throws Exception {
         when(service.historico(any(), any(), any(), any())).thenReturn(
                 new PageImpl<>(List.of(resposta(TipoMovimentacao.ENTRADA, "125")), PageRequest.of(0, 20), 1));
 
-        mvc.perform(get("/api/movimentacoes"))
+        mvc.perform(get("/api/v1/movimentacoes"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].pastilhaCodigo").value("CNMG120408"))
                 .andExpect(jsonPath("$.totalElements").value(1));
     }
 
     @Test
-    @DisplayName("GET /api/movimentacoes repassa os filtros de pastilha e periodo")
+    @DisplayName("GET /api/v1/movimentacoes repassa os filtros de pastilha e periodo")
     void historicoComFiltros() throws Exception {
         when(service.historico(any(), any(), any(), any()))
                 .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
 
-        mvc.perform(get("/api/movimentacoes")
+        mvc.perform(get("/api/v1/movimentacoes")
                         .param("pastilhaId", "3").param("de", "2026-01-01").param("ate", "2026-01-31"))
                 .andExpect(status().isOk());
 
@@ -176,7 +193,7 @@ class MovimentacaoControllerTest {
     @Test
     @DisplayName("data em formato errado devolve 400, não 500")
     void recusaDataInvalida() throws Exception {
-        mvc.perform(get("/api/movimentacoes").param("de", "31/01/2026"))
+        mvc.perform(get("/api/v1/movimentacoes").param("de", "31/01/2026"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Dados inválidos"));
     }
@@ -187,7 +204,7 @@ class MovimentacaoControllerTest {
         when(service.historico(any(), any(), any(), any()))
                 .thenThrow(new DadosInvalidosException("A data inicial não pode ser posterior à data final."));
 
-        mvc.perform(get("/api/movimentacoes").param("de", "2026-03-01").param("ate", "2026-02-01"))
+        mvc.perform(get("/api/v1/movimentacoes").param("de", "2026-03-01").param("ate", "2026-02-01"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("A data inicial não pode ser posterior à data final."));
     }
@@ -197,7 +214,7 @@ class MovimentacaoControllerTest {
     void buscaPorId() throws Exception {
         when(service.buscarPorId(10L)).thenReturn(resposta(TipoMovimentacao.ENTRADA, "125"));
 
-        mvc.perform(get("/api/movimentacoes/10"))
+        mvc.perform(get("/api/v1/movimentacoes/10"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(10))
                 .andExpect(jsonPath("$.tipo").value("ENTRADA"));
@@ -208,7 +225,7 @@ class MovimentacaoControllerTest {
     void buscaPorIdInexistente() throws Exception {
         when(service.buscarPorId(99L)).thenThrow(new RecursoNaoEncontradoException("Movimentação 99 não encontrada."));
 
-        mvc.perform(get("/api/movimentacoes/99"))
+        mvc.perform(get("/api/v1/movimentacoes/99"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Movimentação 99 não encontrada."));
     }
@@ -218,7 +235,7 @@ class MovimentacaoControllerTest {
     void erroInesperado() throws Exception {
         when(service.buscarPorId(10L)).thenThrow(new IllegalStateException("detalhe interno do servidor"));
 
-        mvc.perform(get("/api/movimentacoes/10"))
+        mvc.perform(get("/api/v1/movimentacoes/10"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.title").value("Erro interno"))
                 .andExpect(jsonPath("$.detail").value(
@@ -228,7 +245,7 @@ class MovimentacaoControllerTest {
     @Test
     @DisplayName("metodo HTTP não suportado devolve 405")
     void metodoNaoSuportado() throws Exception {
-        mvc.perform(put("/api/movimentacoes/10").with(csrf())
+        mvc.perform(put("/api/v1/movimentacoes/10").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(CORPO_VALIDO))
                 .andExpect(status().isMethodNotAllowed());
     }

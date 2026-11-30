@@ -69,7 +69,7 @@ class FluxoDeEstoqueTest {
 
     // Cadastra uma pastilha pela API e devolve o id que o banco gerou.
     private long cadastrar(String codigo) throws Exception {
-        String corpo = mvc.perform(post("/api/pastilhas").with(csrf())
+        String corpo = mvc.perform(post("/api/v1/pastilhas").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(Fabrica.requisicao(codigo))))
                 .andExpect(status().isCreated())
@@ -78,10 +78,10 @@ class FluxoDeEstoqueTest {
         return json.readTree(corpo).get("id").asLong();
     }
 
-    private void movimentar(String caminho, long pastilhaId, String quantidade, int statusEsperado) throws Exception {
-        mvc.perform(post("/api/movimentacoes/" + caminho).with(csrf())
+    private void movimentar(String tipo, long pastilhaId, String quantidade, int statusEsperado) throws Exception {
+        mvc.perform(post("/api/v1/movimentacoes").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"pastilhaId\":" + pastilhaId + ",\"quantidade\":" + quantidade + "}"))
+                        .content("{\"tipo\":\"" + tipo.toUpperCase() + "\",\"pastilhaId\":" + pastilhaId + ",\"quantidade\":" + quantidade + "}"))
                 .andExpect(status().is(statusEsperado));
     }
 
@@ -91,7 +91,7 @@ class FluxoDeEstoqueTest {
         long id = cadastrar("CNMG120408");
 
         // a pastilha nasce zerada e ja aparece como abaixo do minimo (0 <= 20)
-        mvc.perform(get("/api/pastilhas/" + id))
+        mvc.perform(get("/api/v1/pastilhas/" + id))
                 .andExpect(jsonPath("$.saldoAtual").value(0))
                 .andExpect(jsonPath("$.abaixoDoMinimo").value(true));
 
@@ -100,13 +100,13 @@ class FluxoDeEstoqueTest {
         movimentar("saida", id, "30", 201);
 
         // 0 + 100 + 50 - 30 = 120
-        mvc.perform(get("/api/pastilhas/" + id))
+        mvc.perform(get("/api/v1/pastilhas/" + id))
                 .andExpect(jsonPath("$.saldoAtual").value(120))
                 .andExpect(jsonPath("$.abaixoDoMinimo").value(false))
                 .andExpect(jsonPath("$.valorEmEstoque").value(1200.00));
 
         // o historico guarda o saldo depois de cada lancamento, do mais novo para o mais antigo
-        mvc.perform(get("/api/movimentacoes").param("pastilhaId", String.valueOf(id)))
+        mvc.perform(get("/api/v1/movimentacoes").param("pastilhaId", String.valueOf(id)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(3))
                 .andExpect(jsonPath("$.content[0].usuarioNome").value("Usuário de teste"))
@@ -124,7 +124,7 @@ class FluxoDeEstoqueTest {
 
         movimentar("saida", id, "11", 422);
 
-        mvc.perform(get("/api/pastilhas/" + id)).andExpect(jsonPath("$.saldoAtual").value(10));
+        mvc.perform(get("/api/v1/pastilhas/" + id)).andExpect(jsonPath("$.saldoAtual").value(10));
         // a movimentacao recusada nao pode ter sido gravada
         assertThat(movimentacaoRepository.count()).isEqualTo(1);
     }
@@ -135,7 +135,7 @@ class FluxoDeEstoqueTest {
         long id = cadastrar("APKT1604");
         movimentar("entrada", id, "10", 201);
 
-        mvc.perform(delete("/api/pastilhas/" + id).with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/v1/pastilhas/" + id).with(csrf())).andExpect(status().isNoContent());
 
         movimentar("entrada", id, "5", 422);
         movimentar("saida", id, "5", 422);
@@ -151,7 +151,7 @@ class FluxoDeEstoqueTest {
         movimentar("entrada", comEstoque, "100", 201);
         movimentar("entrada", emFalta, "5", 201);
 
-        String corpo = mvc.perform(get("/api/dashboard/indicadores"))
+        String corpo = mvc.perform(get("/api/v1/dashboard/indicadores"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
@@ -175,7 +175,7 @@ class FluxoDeEstoqueTest {
         cadastrar("WNMG080408");
         movimentar("entrada", comEstoque, "100", 201);
 
-        mvc.perform(get("/api/alertas/reposicao"))
+        mvc.perform(get("/api/v1/alertas/reposicao"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].codigo").value("WNMG080408"));
@@ -186,7 +186,7 @@ class FluxoDeEstoqueTest {
     void codigoRepetido() throws Exception {
         cadastrar("CNMG120408");
 
-        mvc.perform(post("/api/pastilhas").with(csrf())
+        mvc.perform(post("/api/v1/pastilhas").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(Fabrica.requisicao("cnmg120408"))))
                 .andExpect(status().isConflict());
@@ -200,14 +200,14 @@ class FluxoDeEstoqueTest {
         cadastrar("CNMG120408");
         cadastrar("WNMG080408");
 
-        mvc.perform(get("/api/pastilhas").param("busca", "cnmg"))
+        mvc.perform(get("/api/v1/pastilhas").param("busca", "cnmg"))
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].codigo").value("CNMG120408"));
 
-        mvc.perform(get("/api/pastilhas").param("categoria", "Torneamento"))
+        mvc.perform(get("/api/v1/pastilhas").param("categoria", "Torneamento"))
                 .andExpect(jsonPath("$.totalElements").value(2));
 
-        mvc.perform(get("/api/pastilhas/categorias"))
+        mvc.perform(get("/api/v1/pastilhas/categorias"))
                 .andExpect(jsonPath("$[0]").value("Torneamento"));
     }
 
@@ -217,16 +217,16 @@ class FluxoDeEstoqueTest {
         long id = cadastrar("CNMG120408");
         movimentar("entrada", id, "40", 201);
 
-        mvc.perform(delete("/api/pastilhas/" + id).with(csrf())).andExpect(status().isNoContent());
-        mvc.perform(get("/api/pastilhas")).andExpect(jsonPath("$.totalElements").value(0));
-        mvc.perform(get("/api/pastilhas").param("ativo", "false"))
+        mvc.perform(delete("/api/v1/pastilhas/" + id).with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/pastilhas")).andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(get("/api/v1/pastilhas").param("ativo", "false"))
                 .andExpect(jsonPath("$.totalElements").value(1));
 
         // o historico da pastilha inativa continua consultavel
-        mvc.perform(get("/api/movimentacoes").param("pastilhaId", String.valueOf(id)))
+        mvc.perform(get("/api/v1/movimentacoes").param("pastilhaId", String.valueOf(id)))
                 .andExpect(jsonPath("$.totalElements").value(1));
 
-        mvc.perform(patch("/api/pastilhas/" + id + "/reativar").with(csrf()))
+        mvc.perform(patch("/api/v1/pastilhas/" + id + "/reativar").with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.ativo").value(true))
                 .andExpect(jsonPath("$.saldoAtual").value(40));
@@ -252,8 +252,8 @@ class FluxoDeEstoqueTest {
     void swaggerDisponivel() throws Exception {
         mvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.paths['/api/pastilhas']").exists())
-                .andExpect(jsonPath("$.paths['/api/movimentacoes/entrada']").exists());
+                .andExpect(jsonPath("$.paths['/api/v1/pastilhas']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/movimentacoes']").exists());
     }
 
     @Test
@@ -264,20 +264,20 @@ class FluxoDeEstoqueTest {
         movimentar("saida", id, "30", 201);
 
         // 30 saidas em 30 dias = 1 por dia; PP = 1 x 7 + 5 = 12
-        mvc.perform(get("/api/indicadores/estoque").param("dias", "30"))
+        mvc.perform(get("/api/v1/indicadores/estoque").param("dias", "30"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.itens[0].codigo").value("CNMG120408"))
                 .andExpect(jsonPath("$.itens[0].consumoMedioDiario").value(1))
                 .andExpect(jsonPath("$.itens[0].pontoDePedido").value(12))
                 .andExpect(jsonPath("$.itens[0].classeAbc").value("A"));
 
-        String estoque = mvc.perform(get("/api/relatorios/estoque.csv"))
+        String estoque = mvc.perform(get("/api/v1/relatorios/estoque.csv"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Disposition", startsWith("attachment")))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertThat(estoque).contains("CNMG120408;").contains(";70;");
 
-        String movimentacoes = mvc.perform(get("/api/relatorios/movimentacoes.csv")
+        String movimentacoes = mvc.perform(get("/api/v1/relatorios/movimentacoes.csv")
                         .param("pastilhaId", String.valueOf(id)))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
