@@ -295,7 +295,7 @@ Cadastrar, editar e inativar pastilhas, e tudo de `/api/v1/usuarios`: só ADMIN.
 | 09/10 | Login, perfis de usuário e senha criptografada (RF12, RF13) | **feito** |
 | 16/10 | Telas em Thymeleaf | **feito** |
 | 30/10 | Testes e relatório em CSV (RF14) | **feito** — 176 testes |
-| 13/11 | Publicar na AWS EC2 | `Dockerfile` e `docker-compose.yml` prontos, falta subir a instância |
+| 13/11 | Publicar na AWS EC2 | **feito** |
 
 Adiantamos as telas, e junto com elas as movimentações, porque o painel e a tela de
 movimentação não teriam o que mostrar sem esses endpoints prontos.
