@@ -54,7 +54,7 @@
 
     async function carregarUsuario() {
         try {
-            const u = await Api.get('/api/usuarios/' + id);
+            const u = await Api.get('/api/v1/usuarios/' + id);
             document.getElementById('nome').value = u.nome;
             document.getElementById('email').value = u.email;
             document.getElementById('perfil').value = u.perfil;
@@ -73,8 +73,8 @@
         try {
             const dados = lerFormulario();
             const salvo = edicao
-                ? await Api.put('/api/usuarios/' + id, dados)
-                : await Api.post('/api/usuarios', dados);
+                ? await Api.put('/api/v1/usuarios/' + id, dados)
+                : await Api.post('/api/v1/usuarios', dados);
 
             Carregando.botao(salvar, false);
             sucesso.textContent = 'Usuário ' + salvo.nome + ' salvo. Redirecionando…';
@@ -102,7 +102,7 @@
 
         try {
             const campo = document.getElementById('novaSenha');
-            await Api.patch('/api/usuarios/' + id + '/senha', { novaSenha: campo.value });
+            await Api.patch('/api/v1/usuarios/' + id + '/senha', { novaSenha: campo.value });
             campo.value = '';
             Toast.ok('Senha alterada.');
         } catch (problema) {
@@ -113,8 +113,8 @@
     });
 
     if (edicao) {
-        rota.textContent = 'PUT /api/usuarios/' + id;
-        document.getElementById('rotaSenha').textContent = 'PATCH /api/usuarios/' + id + '/senha';
+        rota.textContent = 'PUT /api/v1/usuarios/' + id;
+        document.getElementById('rotaSenha').textContent = 'PATCH /api/v1/usuarios/' + id + '/senha';
         document.getElementById('email').readOnly = true;
         document.getElementById('ajudaEmail').textContent = 'O e-mail não pode ser alterado';
         Ui.esconder(document.getElementById('campoSenha'));

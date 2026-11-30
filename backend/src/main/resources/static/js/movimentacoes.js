@@ -79,7 +79,7 @@
     async function carregarPastilhas() {
         try {
             // Tamanho de pagina alto para carregar todas as pastilhas no select
-            const pg = await Api.get('/api/pastilhas?size=200&sort=codigo');
+            const pg = await Api.get('/api/v1/pastilhas?size=200&sort=codigo');
             pastilhas = pg.content || [];
 
             seletor.replaceChildren();
@@ -108,7 +108,7 @@
     async function carregarHistorico() {
         Carregando.linhasTabela(corpoHistorico, 3, 7);
         try {
-            const pg = await Api.get('/api/movimentacoes?size=15');
+            const pg = await Api.get('/api/v1/movimentacoes?size=15');
             const itens = pg.content || [];
 
             corpoHistorico.replaceChildren();
@@ -144,7 +144,8 @@
         const tipo = tipoSelecionado();
 
         try {
-            const criada = await Api.post('/api/movimentacoes/' + tipo, {
+            const criada = await Api.post('/api/v1/movimentacoes', {
+                tipo: tipo.toUpperCase(),
                 pastilhaId: p.id,
                 quantidade: qtd,
                 documento: document.getElementById('documento').value.trim() || null,
@@ -183,7 +184,7 @@
         Ui.esconder(erro);
         Ui.esconder(sucesso);
         atualizarCartaoSaldo();
-        rota.textContent = 'POST /api/movimentacoes/entrada';
+        rota.textContent = 'POST /api/v1/movimentacoes (' + tipoSelecionado().toUpperCase() + ')';
     });
 
     seletor.addEventListener('change', () => {
@@ -194,7 +195,7 @@
 
     document.querySelectorAll('input[name="tipo"]').forEach((radio) => {
         radio.addEventListener('change', () => {
-            rota.textContent = 'POST /api/movimentacoes/' + tipoSelecionado();
+            rota.textContent = 'POST /api/v1/movimentacoes (' + tipoSelecionado().toUpperCase() + ')';
             Ui.esconder(erro);
             Ui.esconder(sucesso);
         });

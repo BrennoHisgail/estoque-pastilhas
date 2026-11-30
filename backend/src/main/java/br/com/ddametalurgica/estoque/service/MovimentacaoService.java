@@ -35,14 +35,14 @@ public class MovimentacaoService {
         this.pastilhaRepository = pastilhaRepository;
     }
 
+    // Entrada ou saida, conforme o tipo informado no corpo
     @Transactional
-    public MovimentacaoResponse registrarEntrada(MovimentacaoRequest dados) {
-        return registrar(TipoMovimentacao.ENTRADA, dados);
-    }
-
-    @Transactional
-    public MovimentacaoResponse registrarSaida(MovimentacaoRequest dados) {
-        return registrar(TipoMovimentacao.SAIDA, dados);
+    public MovimentacaoResponse registrar(MovimentacaoRequest dados) {
+        // AJUSTE existe no banco, mas ainda nao tem regra: nao pode cair no fluxo de saida
+        if (dados.tipo() != TipoMovimentacao.ENTRADA && dados.tipo() != TipoMovimentacao.SAIDA) {
+            throw new DadosInvalidosException("O tipo da movimentação deve ser ENTRADA ou SAIDA.");
+        }
+        return registrar(dados.tipo(), dados);
     }
 
     @Transactional(readOnly = true)

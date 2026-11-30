@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 // Endpoint dos indicadores de estoque: Ponto de Pedido, Giro, Cobertura e Curva ABC
 @RestController
-@RequestMapping("/api/indicadores")
+@RequestMapping("/api/v1/indicadores")
 @Validated
 @Tag(name = "Indicadores", description = "Painel, alertas de reposição e indicadores de estoque")
 public class IndicadorController {

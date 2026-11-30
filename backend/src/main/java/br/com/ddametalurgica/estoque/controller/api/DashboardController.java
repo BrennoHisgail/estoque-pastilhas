@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 // Endpoints do painel inicial e dos alertas de reposicao
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 @Validated
 @Tag(name = "Indicadores", description = "Painel, alertas de reposição e indicadores de estoque")
 public class DashboardController {

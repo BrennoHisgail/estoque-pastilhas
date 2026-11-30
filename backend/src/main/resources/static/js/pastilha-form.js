@@ -71,7 +71,7 @@
 
     async function carregarCategorias() {
         try {
-            const lista = await Api.get('/api/pastilhas/categorias');
+            const lista = await Api.get('/api/v1/pastilhas/categorias');
             const datalist = document.getElementById('categorias');
             lista.forEach((c) => {
                 const opcao = document.createElement('option');
@@ -85,7 +85,7 @@
 
     async function carregarPastilha() {
         try {
-            const p = await Api.get('/api/pastilhas/' + id);
+            const p = await Api.get('/api/v1/pastilhas/' + id);
             preencher(p);
             titulo.textContent = 'Editar ' + p.codigo;
         } catch (problema) {
@@ -102,8 +102,8 @@
         try {
             const dados = lerFormulario();
             const salva = edicao
-                ? await Api.put('/api/pastilhas/' + id, dados)
-                : await Api.post('/api/pastilhas', dados);
+                ? await Api.put('/api/v1/pastilhas/' + id, dados)
+                : await Api.post('/api/v1/pastilhas', dados);
 
             Carregando.botao(salvar, false);
             sucesso.textContent = 'Pastilha ' + salva.codigo + ' salva. Redirecionando para o catálogo…';
@@ -125,7 +125,7 @@
     });
 
     if (edicao) {
-        rota.textContent = 'PUT /api/pastilhas/' + id;
+        rota.textContent = 'PUT /api/v1/pastilhas/' + id;
         carregarPastilha();
     }
 

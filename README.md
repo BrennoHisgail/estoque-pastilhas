@@ -204,7 +204,7 @@ o que fica fora do escopo do MVP.
 ```
 backend/src/main/java/br/com/ddametalurgica/estoque/
 ├── config/          configurações do Spring Security e do Swagger
-├── controller/api/  os @RestController, que são a API REST
+├── controller/api/  os @RestController, que são a API REST (rotas em /api/v1)
 ├── controller/web/  devolve as páginas HTML e coloca o usuário logado no menu
 ├── security/        liga o Usuario do banco ao login do Spring Security
 ├── service/         as regras de negócio
@@ -239,7 +239,7 @@ scripts SQL, que ficam versionados junto com o código.
 de registrar a saída. A segunda é um `CHECK (saldo_atual >= 0)` no banco, caso algo passe
 pela primeira.
 
-**Inativar em vez de apagar.** O `DELETE /api/pastilhas/{id}` não apaga nada, só marca a
+**Inativar em vez de apagar.** O `DELETE /api/v1/pastilhas/{id}` não apaga nada, só marca a
 pastilha como inativa. Se apagasse, as movimentações antigas ficariam apontando para uma
 pastilha que não existe mais.
 
@@ -301,29 +301,28 @@ e ela é a mesma coisa que o Swagger documenta.
 
 | Método | Rota | Requisito |
 |---|---|---|
-| GET | `/api/pastilhas` | RF02 — busca, filtros e paginação |
-| GET | `/api/pastilhas/categorias` | RF02 — filtro de categoria |
-| GET | `/api/pastilhas/{id}` | RF02 |
-| POST | `/api/pastilhas` | RF01 |
-| PUT | `/api/pastilhas/{id}` | RF03 |
-| PATCH | `/api/pastilhas/{id}/nivel-minimo` | RF08 |
-| PATCH | `/api/pastilhas/{id}/reativar` | RF04 |
-| DELETE | `/api/pastilhas/{id}` | RF04 — inativação |
-| POST | `/api/movimentacoes/entrada` | RF05, RF07 |
-| POST | `/api/movimentacoes/saida` | RF06, RF07 |
-| GET | `/api/movimentacoes` | RF10 — histórico |
-| GET | `/api/dashboard/indicadores` | RF11 |
-| GET | `/api/indicadores/estoque?dias=90` | RF11 — PP, Giro, Cobertura e Curva ABC |
-| GET | `/api/alertas/reposicao` | RF09 |
-| GET | `/api/relatorios/estoque.csv` | RF14 |
-| GET | `/api/relatorios/movimentacoes.csv` | RF14 |
-| GET · POST | `/api/usuarios` | RF13 |
-| GET · PUT · DELETE | `/api/usuarios/{id}` | RF13 — inativação no DELETE |
-| PATCH | `/api/usuarios/{id}/senha` · `/api/usuarios/{id}/reativar` | RF13 |
+| GET | `/api/v1/pastilhas` | RF02 — busca, filtros e paginação |
+| GET | `/api/v1/pastilhas/categorias` | RF02 — filtro de categoria |
+| GET | `/api/v1/pastilhas/{id}` | RF02 |
+| POST | `/api/v1/pastilhas` | RF01 |
+| PUT | `/api/v1/pastilhas/{id}` | RF03 |
+| PATCH | `/api/v1/pastilhas/{id}/nivel-minimo` | RF08 |
+| PATCH | `/api/v1/pastilhas/{id}/reativar` | RF04 |
+| DELETE | `/api/v1/pastilhas/{id}` | RF04 — inativação |
+| POST | `/api/v1/movimentacoes` (campo `tipo`: `ENTRADA` ou `SAIDA`) | RF05, RF06, RF07 |
+| GET | `/api/v1/movimentacoes` | RF10 — histórico |
+| GET | `/api/v1/dashboard/indicadores` | RF11 |
+| GET | `/api/v1/indicadores/estoque?dias=90` | RF11 — PP, Giro, Cobertura e Curva ABC |
+| GET | `/api/v1/alertas/reposicao` | RF09 |
+| GET | `/api/v1/relatorios/estoque.csv` | RF14 |
+| GET | `/api/v1/relatorios/movimentacoes.csv` | RF14 |
+| GET · POST | `/api/v1/usuarios` | RF13 |
+| GET · PUT · DELETE | `/api/v1/usuarios/{id}` | RF13 — inativação no DELETE |
+| PATCH | `/api/v1/usuarios/{id}/senha` · `/api/v1/usuarios/{id}/reativar` | RF13 |
 | POST | `/login` · `/logout` | RF12 |
 
 Consultar, movimentar, ver indicadores e exportar: qualquer usuário logado.
-Cadastrar, editar e inativar pastilhas, e tudo de `/api/usuarios`: só ADMIN.
+Cadastrar, editar e inativar pastilhas, e tudo de `/api/v1/usuarios`: só ADMIN.
 
 ## Telas
 

@@ -57,8 +57,8 @@ class MovimentacaoServiceTest {
     @Captor
     private ArgumentCaptor<Movimentacao> movimentacaoSalva;
 
-    private MovimentacaoRequest pedido(BigDecimal quantidade) {
-        return new MovimentacaoRequest(1L, quantidade, "NF 123", "Fornecedor Sandvik", "teste");
+    private MovimentacaoRequest pedido(TipoMovimentacao tipo, BigDecimal quantidade) {
+        return new MovimentacaoRequest(tipo, 1L, quantidade, "NF 123", "Fornecedor Sandvik", "teste");
     }
 
     private void devolvePastilha(Pastilha pastilha) {
@@ -77,7 +77,7 @@ class MovimentacaoServiceTest {
                     Fabrica.pastilha("A1", new BigDecimal("100"), new BigDecimal("20")), 1L);
             devolvePastilha(pastilha);
 
-            MovimentacaoResponse resposta = service.registrarEntrada(pedido(new BigDecimal("30")));
+            MovimentacaoResponse resposta = service.registrar(pedido(TipoMovimentacao.ENTRADA, new BigDecimal("30")));
 
             assertThat(pastilha.getSaldoAtual()).isEqualByComparingTo("130");
             assertThat(resposta.saldoApos()).isEqualByComparingTo("130");
@@ -91,7 +91,7 @@ class MovimentacaoServiceTest {
                     Fabrica.pastilha("A1", BigDecimal.ZERO, new BigDecimal("20")), 1L);
             devolvePastilha(pastilha);
 
-            assertThat(service.registrarEntrada(pedido(new BigDecimal("10"))).saldoApos())
+            assertThat(service.registrar(pedido(TipoMovimentacao.ENTRADA, new BigDecimal("10"))).saldoApos())
                     .isEqualByComparingTo("10");
         }
     }
@@ -116,7 +116,7 @@ class MovimentacaoServiceTest {
                     Fabrica.pastilha("A1", new BigDecimal("100"), new BigDecimal("20")), 1L);
             devolvePastilha(pastilha);
 
-            MovimentacaoResponse resposta = service.registrarEntrada(pedido(new BigDecimal("10")));
+            MovimentacaoResponse resposta = service.registrar(pedido(TipoMovimentacao.ENTRADA, new BigDecimal("10")));
 
             verify(repository).save(movimentacaoSalva.capture());
             assertThat(movimentacaoSalva.getValue().getUsuario()).isSameAs(usuario);
@@ -130,7 +130,7 @@ class MovimentacaoServiceTest {
                     Fabrica.pastilha("A1", new BigDecimal("100"), new BigDecimal("20")), 1L);
             devolvePastilha(pastilha);
 
-            assertThat(service.registrarEntrada(pedido(new BigDecimal("10"))).usuarioNome()).isNull();
+            assertThat(service.registrar(pedido(TipoMovimentacao.ENTRADA, new BigDecimal("10"))).usuarioNome()).isNull();
         }
     }
 
@@ -145,7 +145,7 @@ class MovimentacaoServiceTest {
                     Fabrica.pastilha("A1", new BigDecimal("100"), new BigDecimal("20")), 1L);
             devolvePastilha(pastilha);
 
-            MovimentacaoResponse resposta = service.registrarSaida(pedido(new BigDecimal("40")));
+            MovimentacaoResponse resposta = service.registrar(pedido(TipoMovimentacao.SAIDA, new BigDecimal("40")));
 
             assertThat(pastilha.getSaldoAtual()).isEqualByComparingTo("60");
             assertThat(resposta.saldoApos()).isEqualByComparingTo("60");
@@ -159,7 +159,7 @@ class MovimentacaoServiceTest {
                     Fabrica.pastilha("A1", new BigDecimal("40"), new BigDecimal("20")), 1L);
             devolvePastilha(pastilha);
 
-            assertThat(service.registrarSaida(pedido(new BigDecimal("40"))).saldoApos())
+            assertThat(service.registrar(pedido(TipoMovimentacao.SAIDA, new BigDecimal("40"))).saldoApos())
                     .isEqualByComparingTo("0");
         }
 
@@ -170,7 +170,7 @@ class MovimentacaoServiceTest {
                     Fabrica.pastilha("A1", new BigDecimal("10"), new BigDecimal("20")), 1L);
             when(pastilhaRepository.buscarParaMovimentar(1L)).thenReturn(Optional.of(pastilha));
 
-            assertThatThrownBy(() -> service.registrarSaida(pedido(new BigDecimal("11"))))
+            assertThatThrownBy(() -> service.registrar(pedido(TipoMovimentacao.SAIDA, new BigDecimal("11"))))
                     .isInstanceOf(OperacaoNaoPermitidaException.class)
                     .hasMessageContaining("Saldo insuficiente");
 
@@ -186,7 +186,7 @@ class MovimentacaoServiceTest {
                     Fabrica.pastilha("A1", new BigDecimal("4.000"), new BigDecimal("20")), 1L);
             when(pastilhaRepository.buscarParaMovimentar(1L)).thenReturn(Optional.of(pastilha));
 
-            assertThatThrownBy(() -> service.registrarSaida(pedido(new BigDecimal("10.500"))))
+            assertThatThrownBy(() -> service.registrar(pedido(TipoMovimentacao.SAIDA, new BigDecimal("10.500"))))
                     .hasMessageContaining("tem 4 UN")
                     .hasMessageContaining("pede 10.5")
                     .hasMessageNotContaining("4.000");
@@ -198,11 +198,22 @@ class MovimentacaoServiceTest {
     class RegrasComuns {
 
         @Test
+        @DisplayName("tipo AJUSTE ainda não é aceito e não mexe no saldo")
+        void recusaAjuste() {
+            assertThatThrownBy(() -> service.registrar(pedido(TipoMovimentacao.AJUSTE, BigDecimal.TEN)))
+                    .isInstanceOf(DadosInvalidosException.class)
+                    .hasMessageContaining("ENTRADA ou SAIDA");
+
+            verify(pastilhaRepository, never()).buscarParaMovimentar(any());
+            verify(repository, never()).save(any());
+        }
+
+        @Test
         @DisplayName("devolve 404 quando a pastilha não existe")
         void pastilhaInexistente() {
             when(pastilhaRepository.buscarParaMovimentar(1L)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.registrarEntrada(pedido(BigDecimal.TEN)))
+            assertThatThrownBy(() -> service.registrar(pedido(TipoMovimentacao.ENTRADA, BigDecimal.TEN)))
                     .isInstanceOf(RecursoNaoEncontradoException.class)
                     .hasMessageContaining("não encontrada");
         }
@@ -214,11 +225,11 @@ class MovimentacaoServiceTest {
             pastilha.inativar();
             when(pastilhaRepository.buscarParaMovimentar(1L)).thenReturn(Optional.of(pastilha));
 
-            assertThatThrownBy(() -> service.registrarEntrada(pedido(BigDecimal.TEN)))
+            assertThatThrownBy(() -> service.registrar(pedido(TipoMovimentacao.ENTRADA, BigDecimal.TEN)))
                     .isInstanceOf(OperacaoNaoPermitidaException.class)
                     .hasMessageContaining("inativa");
 
-            assertThatThrownBy(() -> service.registrarSaida(pedido(BigDecimal.ONE)))
+            assertThatThrownBy(() -> service.registrar(pedido(TipoMovimentacao.SAIDA, BigDecimal.ONE)))
                     .isInstanceOf(OperacaoNaoPermitidaException.class)
                     .hasMessageContaining("inativa");
         }
@@ -229,7 +240,7 @@ class MovimentacaoServiceTest {
             Pastilha pastilha = Fabrica.comId(Fabrica.pastilha("A1"), 1L);
             devolvePastilha(pastilha);
 
-            service.registrarSaida(pedido(BigDecimal.ONE));
+            service.registrar(pedido(TipoMovimentacao.SAIDA, BigDecimal.ONE));
 
             verify(pastilhaRepository).buscarParaMovimentar(1L);
             verify(pastilhaRepository, never()).findById(any());
@@ -241,7 +252,7 @@ class MovimentacaoServiceTest {
             Pastilha pastilha = Fabrica.comId(Fabrica.pastilha("A1"), 1L);
             devolvePastilha(pastilha);
 
-            service.registrarEntrada(new MovimentacaoRequest(1L, BigDecimal.TEN, "   ", "", null));
+            service.registrar(new MovimentacaoRequest(TipoMovimentacao.ENTRADA, 1L, BigDecimal.TEN, "   ", "", null));
 
             verify(repository).save(movimentacaoSalva.capture());
             Movimentacao gravada = movimentacaoSalva.getValue();
@@ -256,8 +267,8 @@ class MovimentacaoServiceTest {
             Pastilha pastilha = Fabrica.comId(Fabrica.pastilha("A1"), 1L);
             devolvePastilha(pastilha);
 
-            service.registrarEntrada(new MovimentacaoRequest(
-                    1L, BigDecimal.TEN, "  NF 999  ", "  Sandvik  ", "  chegou hoje  "));
+            service.registrar(new MovimentacaoRequest(
+                    TipoMovimentacao.ENTRADA, 1L, BigDecimal.TEN, "  NF 999  ", "  Sandvik  ", "  chegou hoje  "));
 
             verify(repository).save(movimentacaoSalva.capture());
             Movimentacao gravada = movimentacaoSalva.getValue();

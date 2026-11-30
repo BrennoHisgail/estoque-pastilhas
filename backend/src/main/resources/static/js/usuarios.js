@@ -56,10 +56,10 @@
         Ui.esconder(erro);
         Carregando.linhasTabela(corpoTabela, 4, 5);
         const consulta = montarConsulta();
-        rota.textContent = 'GET /api/usuarios?' + consulta.toString();
+        rota.textContent = 'GET /api/v1/usuarios?' + consulta.toString();
 
         try {
-            const pg = await Api.get('/api/usuarios?' + consulta.toString());
+            const pg = await Api.get('/api/v1/usuarios?' + consulta.toString());
             const itens = pg.content || [];
 
             corpoTabela.replaceChildren();
@@ -93,11 +93,11 @@
                 if (!confirmado) {
                     return;
                 }
-                await Api.remove('/api/usuarios/' + paraInativar);
+                await Api.remove('/api/v1/usuarios/' + paraInativar);
                 Toast.ok('Usuário inativado.');
                 await carregar();
             } else if (paraReativar) {
-                await Api.patch('/api/usuarios/' + paraReativar + '/reativar');
+                await Api.patch('/api/v1/usuarios/' + paraReativar + '/reativar');
                 Toast.ok('Usuário reativado.');
                 await carregar();
             }

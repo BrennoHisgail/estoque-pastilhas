@@ -11,7 +11,7 @@
         <h1 class="pagina__titulo">Catálogo de pastilhas</h1>
         <span class="pagina__legenda" id="resumo">carregando</span>
         <span class="espacador"></span>
-        <a class="botao botao--secundario" th:href="@{/api/relatorios/estoque.csv}" download>
+        <a class="botao botao--secundario" th:href="@{/api/v1/relatorios/estoque.csv}" download>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 3v12"></path>
@@ -55,7 +55,7 @@
         </label>
 
         <span class="espacador"></span>
-        <span class="rota" id="rota">GET /api/pastilhas</span>
+        <span class="rota" id="rota">GET /api/v1/pastilhas</span>
     </form>
 
     <section class="cartao">

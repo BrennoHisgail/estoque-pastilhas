@@ -33,7 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 // Endpoints do cadastro de pastilhas. Sem regra de negocio: delega ao PastilhaService.
 @RestController
-@RequestMapping("/api/pastilhas")
+@RequestMapping("/api/v1/pastilhas")
 @Tag(name = "Pastilhas", description = "Cadastro e consulta das pastilhas")
 public class PastilhaController {
 
@@ -77,7 +77,7 @@ public class PastilhaController {
             description = "O saldo não é informado no cadastro: ele entra por uma movimentação de entrada.")
     public ResponseEntity<PastilhaResponse> criar(@RequestBody @Valid PastilhaRequest dados) {
         PastilhaResponse criada = service.criar(dados);
-        return ResponseEntity.created(URI.create("/api/pastilhas/" + criada.id())).body(criada);
+        return ResponseEntity.created(URI.create("/api/v1/pastilhas/" + criada.id())).body(criada);
     }
 
     @PutMapping("/{id}")

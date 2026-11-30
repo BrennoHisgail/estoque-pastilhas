@@ -64,12 +64,12 @@ class OpenApiDocumentacaoTest {
     @Test
     @DisplayName("criacao documenta 201 e exclusao documenta 204, sem o 200 padrao")
     void statusDeSucesso() {
-        assertThat(operacao("/api/pastilhas", "post").path("responses").has("201")).isTrue();
-        assertThat(operacao("/api/pastilhas", "post").path("responses").has("200")).isFalse();
-        assertThat(operacao("/api/movimentacoes/saida", "post").path("responses").has("422")).isTrue();
-        assertThat(operacao("/api/pastilhas/{id}", "delete").path("responses").has("204")).isTrue();
-        assertThat(operacao("/api/pastilhas/{id}", "delete").path("responses").has("200")).isFalse();
-        assertThat(operacao("/api/usuarios/{id}/senha", "patch").path("responses").has("204")).isTrue();
+        assertThat(operacao("/api/v1/pastilhas", "post").path("responses").has("201")).isTrue();
+        assertThat(operacao("/api/v1/pastilhas", "post").path("responses").has("200")).isFalse();
+        assertThat(operacao("/api/v1/movimentacoes", "post").path("responses").has("422")).isTrue();
+        assertThat(operacao("/api/v1/pastilhas/{id}", "delete").path("responses").has("204")).isTrue();
+        assertThat(operacao("/api/v1/pastilhas/{id}", "delete").path("responses").has("200")).isFalse();
+        assertThat(operacao("/api/v1/usuarios/{id}/senha", "patch").path("responses").has("204")).isTrue();
     }
 
     @Test
