@@ -109,58 +109,6 @@ Além desses, dois testes sobem a aplicação inteira:
 - `SessaoNoBancoTest` — faz login e confere que a sessão foi gravada no banco e que
   só o cookie basta para continuar logado. É o que garante o failover sem perder o login.
 
-## Publicar na AWS EC2
-
-O projeto tem o `Dockerfile` (compila com o Maven e copia só o `.jar` para uma
-imagem menor) e o `docker-compose.yml`, que sobe o NGINX (gateway), duas instâncias
-da aplicação e o PostgreSQL (veja [API Gateway e failover](#api-gateway-e-failover)).
-No servidor não precisa instalar Java nem banco, só o Docker.
-
-1. Na AWS, crie uma instância EC2 com **Amazon Linux 2023**. Use a `t3.small` (2 GB):
-   são duas JVMs, o PostgreSQL e o NGINX na mesma máquina. A `t2.micro`/`t3.micro` do
-   nível gratuito (1 GB) só funciona com o swap abaixo, e fica lenta.
-2. No grupo de segurança, libere a porta **22** (SSH, só para o seu IP) e a porta
-   **80** (HTTP, para todos).
-3. Entre no servidor por SSH e instale o Docker e o Git:
-
-   ```bash
-   sudo dnf install -y docker git
-   sudo systemctl enable --now docker
-   sudo usermod -aG docker ec2-user      # depois disso, saia e entre de novo no SSH
-   sudo mkdir -p /usr/local/lib/docker/cli-plugins
-   sudo curl -SL https://github.com/docker/compose/releases/download/v2.29.7/docker-compose-linux-x86_64 \
-        -o /usr/local/lib/docker/cli-plugins/docker-compose
-   sudo chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
-   ```
-
-   Se a instância tiver só 1 GB (`t2.micro`/`t3.micro`), crie 2 GB de swap antes do
-   build, senão o Maven pode ser encerrado por falta de memória:
-
-   ```bash
-   sudo dd if=/dev/zero of=/swapfile bs=1M count=2048
-   sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
-   echo '/swapfile swap swap defaults 0 0' | sudo tee -a /etc/fstab
-   ```
-
-4. Baixe o projeto, defina a senha do banco e suba:
-
-   ```bash
-   git clone https://github.com/BrennoHisgail/app_pastilhas.git
-   cd app_pastilhas/backend
-   cp .env.example .env
-   nano .env                 # troque a senha antes do primeiro "up"
-   docker compose up -d --build
-   ```
-
-5. Depois de uns minutos o sistema abre em `http://IP-PUBLICO-DA-INSTANCIA/`.
-   Para acompanhar a subida: `docker compose logs -f app1 app2`.
-
-Para atualizar depois de um `git push`: `git pull && docker compose up -d --build`.
-Os dados do banco ficam num volume do Docker e não se perdem na atualização.
-
-**Antes de apresentar:** entre como `admin@dda.com.br` e troque a senha dos dois
-usuários de demonstração na tela **Usuários**, porque elas estão escritas neste README.
-
 ## API Gateway e failover
 
 O sistema roda com **duas instâncias** da aplicação atrás de um **NGINX**, que faz o
