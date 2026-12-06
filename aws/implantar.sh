@@ -94,7 +94,7 @@ garantir_sg() {   # nome descricao
 liberar() {   # sg-id descricao args...
     local sg="$1" desc="$2"; shift 2
     local saida
-    if saida="$("$AWS_CLI" ec2 authorize-security-group-ingress --group-id "$sg" "$@" 2>&1)"; then
+    if saida="$(aws_cli ec2 authorize-security-group-ingress --group-id "$sg" "$@" 2>&1)"; then
         info "Regra criada: $desc"
     elif echo "$saida" | grep -q "InvalidPermission.Duplicate"; then
         info "Regra ja existe: $desc"

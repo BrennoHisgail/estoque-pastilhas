@@ -56,6 +56,8 @@ aws/
     consultar.sh                roda as consultas no banco por SSH
   testes/
     testar-api.sh               roteiro de testes com curl (13 passos)
+    demonstrar-persistencia.sh  reinicia o banco e troca a instância da aplicação,
+                                conferindo os dados antes e depois
     estoque-pastilhas.postman_collection.json
                                 a mesma sequência no Postman, com asserções
     gerar-postman.py            gera a collection acima
@@ -253,6 +255,13 @@ A última consulta do arquivo mostra os IPs das instâncias do Beanstalk conecta
 banco, o que comprova a integração entre os dois serviços.
 
 ## Passo 6: demonstrar persistência, disponibilidade e escalabilidade
+
+Os itens 1 e 2 abaixo estão automatizados em um script, que registra cada evento com
+o horário:
+
+```bash
+ADMIN_SENHA=admin123 bash aws/testes/demonstrar-persistencia.sh
+```
 
 1. **Os dados não dependem da aplicação.** Cadastre pela API e depois, no Beanstalk,
    use **Actions > Rebuild environment** (recria as instâncias) ou termine a instância

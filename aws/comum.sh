@@ -3,9 +3,6 @@
 
 export AWS_DEFAULT_REGION="${AWS_REGION:-us-east-1}"
 export AWS_PAGER=""
-# Git Bash no Windows: nao converter argumentos como "/dev/xvda" em caminhos
-# do Windows. Os caminhos de arquivo sao convertidos a mao pela funcao caminho().
-export MSYS_NO_PATHCONV=1
 
 # Nomes dos recursos criados na AWS
 APP="estoque-pastilhas"
@@ -35,7 +32,11 @@ else
 fi
 
 # Chama a AWS CLI. O "tr" tira o \r que a versao Windows poe no fim das linhas.
-awsc() { "$AWS_CLI" "$@" | tr -d '\r'; }
+# MSYS_NO_PATHCONV: no Git Bash, nao converter argumentos como "/dev/xvda" em
+# caminhos do Windows (os caminhos de arquivo sao convertidos por caminho()).
+# Vale so para a AWS CLI: o curl, por exemplo, precisa da conversao do /dev/null.
+aws_cli() { MSYS_NO_PATHCONV=1 "$AWS_CLI" "$@"; }
+awsc() { aws_cli "$@" | tr -d '\r'; }
 
 # Caminho no formato que a aws.exe entende (C:/...). No Linux fica igual.
 caminho() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else echo "$1"; fi; }
