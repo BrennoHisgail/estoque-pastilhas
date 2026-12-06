@@ -7,20 +7,22 @@ import java.io.IOException;
 import java.net.URI;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 // Configuracao do login e das permissoes (ADMIN e OPERADOR).
-// O login guarda a sessao em cookie, por isso o CSRF fica ligado.
+// As telas entram por formulario e guardam a sessao em cookie, por isso o CSRF
+// fica ligado. Clientes HTTP (Postman, curl) usam HTTP Basic, sem sessao.
 @Configuration
 public class SecurityConfig {
 
@@ -33,6 +35,12 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, ObjectMapper mapper) throws Exception {
         AntPathRequestMatcher apiMatcher = new AntPathRequestMatcher("/api/**");
+
+        // 401 da API em JSON. Usado quando falta login e quando o usuario/senha
+        // enviados por HTTP Basic estao errados.
+        AuthenticationEntryPoint naoAutenticado = (requisicao, resposta, excecao) ->
+                escreverProblema(mapper, requisicao, resposta, HttpStatus.UNAUTHORIZED,
+                        "Não autenticado", "Faça login para acessar este recurso.");
 
         http
                 .authorizeHttpRequests(auth -> auth
@@ -74,10 +82,7 @@ public class SecurityConfig {
                 // formato do ApiExceptionHandler, em vez de redirecionar para o login.
                 // O api.js usa o 401 para detectar a sessao expirada.
                 .exceptionHandling(ex -> ex
-                        .defaultAuthenticationEntryPointFor((requisicao, resposta, excecao) ->
-                                escreverProblema(mapper, requisicao, resposta, HttpStatus.UNAUTHORIZED,
-                                        "Não autenticado", "Faça login para acessar este recurso."),
-                                apiMatcher)
+                        .defaultAuthenticationEntryPointFor(naoAutenticado, apiMatcher)
                         .defaultAccessDeniedHandlerFor((requisicao, resposta, excecao) -> {
                             // O token CSRF fica guardado na sessao: se ela expirou, o filtro de
                             // CSRF barra o POST antes da autenticacao. Para o cliente, isso e
@@ -93,9 +98,24 @@ public class SecurityConfig {
                                             : "Você não tem permissão para esta ação.");
                         }, apiMatcher))
 
-                .csrf(Customizer.withDefaults());
+                // Clientes HTTP como Postman, Insomnia e curl: usuario e senha no cabecalho
+                // Authorization (HTTP Basic), sem formulario nem cookie. Cada requisicao se
+                // autentica sozinha e nao cria sessao. O entry point proprio evita o
+                // cabecalho WWW-Authenticate, que faria o navegador abrir a janela de senha.
+                .httpBasic(basic -> basic.authenticationEntryPoint(naoAutenticado))
+
+                // CSRF continua ligado para as telas (login por cookie). Quem manda o
+                // Authorization: Basic nao depende de cookie, entao nao precisa do token:
+                // um site de terceiros nao consegue colocar esse cabecalho na requisicao.
+                .csrf(csrf -> csrf.ignoringRequestMatchers(SecurityConfig::autenticacaoBasic));
 
         return http.build();
+    }
+
+    // A requisicao traz usuario e senha no cabecalho (HTTP Basic)?
+    static boolean autenticacaoBasic(HttpServletRequest requisicao) {
+        String cabecalho = requisicao.getHeader(HttpHeaders.AUTHORIZATION);
+        return cabecalho != null && cabecalho.regionMatches(true, 0, "Basic ", 0, 6);
     }
 
     // O navegador mandou um cookie de sessao, mas ela nao existe mais no servidor

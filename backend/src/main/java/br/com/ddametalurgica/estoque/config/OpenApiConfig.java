@@ -36,6 +36,7 @@ public class OpenApiConfig {
 
     static final String SESSAO = "sessao";
     static final String CSRF = "csrf";
+    static final String BASIC = "basic";
     private static final String PROBLEMA = "#/components/schemas/ProblemDetail";
     private static final String PROBLEMA_JSON = "application/problem+json";
 
@@ -52,13 +53,19 @@ public class OpenApiConfig {
                                 Equipe: Brenno Meurer, Vinicius Barcellos, Pedro Ptelzi, Pedro Luis e Joao Ferrari.
 
                                 ## Autenticação
-                                A API usa a sessão do login por formulário (`POST /login`), guardada no
-                                cookie `JSESSIONID`. Sem sessão válida, as rotas de `/api/v1` respondem **401**.
+                                Há duas formas de se autenticar. Sem nenhuma delas, as rotas de `/api/v1`
+                                respondem **401**.
+
+                                - **HTTP Basic** (Postman, Insomnia, curl): e-mail e senha no cabeçalho
+                                  `Authorization: Basic ...` em cada requisição. Não cria sessão e não
+                                  precisa do token CSRF.
+                                - **Sessão** (telas do sistema): login por formulário (`POST /login`),
+                                  guardado no cookie `JSESSIONID`.
 
                                 ## CSRF
-                                Toda requisição que altera dados (POST, PUT, PATCH, DELETE) precisa enviar o
-                                token CSRF no cabeçalho `X-CSRF-TOKEN`. As telas leem o token das tags
-                                `<meta name="_csrf">` do layout. Sem o token, a resposta é **403**.
+                                Quem usa a sessão precisa enviar o token CSRF no cabeçalho `X-CSRF-TOKEN` em
+                                toda requisição que altera dados (POST, PUT, PATCH, DELETE). As telas leem o
+                                token das tags `<meta name="_csrf">` do layout. Sem o token, a resposta é **403**.
 
                                 ## Perfis
                                 - **OPERADOR**: consulta pastilhas, registra entradas e saídas, vê painel,
@@ -85,6 +92,10 @@ public class OpenApiConfig {
                                 .in(SecurityScheme.In.HEADER)
                                 .name("X-CSRF-TOKEN")
                                 .description("Token CSRF, obrigatório em POST, PUT, PATCH e DELETE"))
+                        .addSecuritySchemes(BASIC, new SecurityScheme()
+                                .type(SecurityScheme.Type.HTTP)
+                                .scheme("basic")
+                                .description("E-mail e senha do usuário em cada requisição (Postman, curl)"))
                         .addSchemas("ProblemDetail", problemDetail()));
     }
 
@@ -118,11 +129,12 @@ public class OpenApiConfig {
     }
 
     private static void exigirAutenticacao(Operation operacao, boolean alteraDados) {
-        SecurityRequirement requisito = new SecurityRequirement().addList(SESSAO);
+        // Duas alternativas: sessao (+ CSRF se altera dados) ou HTTP Basic sozinho
+        SecurityRequirement sessao = new SecurityRequirement().addList(SESSAO);
         if (alteraDados) {
-            requisito.addList(CSRF);
+            sessao.addList(CSRF);
         }
-        operacao.setSecurity(List.of(requisito));
+        operacao.setSecurity(List.of(sessao, new SecurityRequirement().addList(BASIC)));
     }
 
     private static void informarPerfil(Operation operacao, String perfil) {
@@ -141,7 +153,7 @@ public class OpenApiConfig {
         if (recebeDados) {
             respostas.putIfAbsent("400", erro("Dados inválidos (corpo, parâmetro ou validação)"));
         }
-        respostas.putIfAbsent("401", erro("Sem sessão: faça login em POST /login"));
+        respostas.putIfAbsent("401", erro("Sem sessão ou com usuário e senha (HTTP Basic) inválidos"));
         respostas.putIfAbsent("403", erro(alteraDados ? "Perfil sem permissão ou token CSRF ausente" : "Perfil sem permissão"));
         if (caminho.contains("{id}")) {
             respostas.putIfAbsent("404", erro("Registro não encontrado"));

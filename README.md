@@ -21,7 +21,7 @@ Equipe: Brenno Meurer, Vinícius Barcellos, Pedro Ptelzi, Pedro Luis e João Fer
 | Documentação da API | springdoc-openapi (Swagger UI) |
 | API Gateway | NGINX (load balance e failover entre duas instâncias) |
 | Sessão compartilhada | Spring Session JDBC (o login fica no PostgreSQL) |
-| Publicação | Docker Compose numa AWS EC2 |
+| Publicação | Docker Compose numa AWS EC2, ou AWS Elastic Beanstalk com o PostgreSQL num EC2 dedicado ([aws/README.md](aws/README.md)) |
 
 ## Como executar
 
@@ -55,7 +55,21 @@ Abra http://localhost:8080 e entre com um dos usuários de demonstração:
 
 A documentação da API (Swagger) fica em http://localhost:8080/swagger-ui.html e
 abre sem login. Para testar as rotas por ela, entre no sistema antes na mesma
-janela do navegador.
+janela do navegador, ou use o botão **Authorize** com o esquema `basic`.
+
+### Testar a API pelo Postman, Insomnia ou curl
+
+Fora do navegador, a API aceita **HTTP Basic**: o e-mail e a senha vão no cabeçalho
+`Authorization` de cada requisição. Assim não é preciso fazer login por formulário,
+guardar cookie nem mandar o token CSRF.
+
+```bash
+curl -u operador@dda.com.br:operador123 http://localhost:8080/api/v1/pastilhas
+```
+
+Senha errada ou ausente devolve 401 em JSON, e o perfil continua valendo (um OPERADOR
+recebe 403 ao tentar cadastrar pastilha). A collection do Postman com o roteiro
+completo está em [aws/testes/](aws/testes/).
 
 ### Contrato da API (OpenAPI)
 
@@ -89,7 +103,7 @@ cd backend
 ./mvnw test                  # no Windows: mvnw.cmd test
 ```
 
-São 176 testes divididos em quatro níveis:
+São 201 testes divididos em quatro níveis:
 
 | Nível | O que cobre | Onde fica |
 |---|---|---|
@@ -108,6 +122,9 @@ Além desses, dois testes sobem a aplicação inteira:
   entidade e esquecer a migration, quebra aqui e não na hora de publicar.
 - `SessaoNoBancoTest` — faz login e confere que a sessão foi gravada no banco e que
   só o cookie basta para continuar logado. É o que garante o failover sem perder o login.
+- `AutenticacaoBasicTest` — cadastra e consulta com usuário e senha no cabeçalho
+  (HTTP Basic), como o Postman faz, e confere que isso não cria sessão, que a senha
+  errada dá 401 sem abrir a janela de senha do navegador e que o perfil continua valendo.
 
 ## Publicar na AWS EC2
 
@@ -220,6 +237,52 @@ backend/src/main/resources/static/         CSS e JavaScript
 backend/src/test/java/...                  testes, espelhando os pacotes acima
 ```
 
+## DTOs: o que são e como usamos
+
+DTO (*Data Transfer Object*) é uma classe que serve só para carregar dados de um
+lado para o outro. No projeto, é o formato dos dados que entram e saem da API, separado
+das entidades que representam as tabelas do banco (`Pastilha`, `Movimentacao`,
+`Usuario`). O controller nunca recebe nem devolve uma entidade: recebe um DTO de
+entrada e devolve um DTO de saída.
+
+Fizemos assim por três motivos:
+
+- **Controlar o que entra.** O cliente só consegue mandar os campos que existem no DTO.
+  O `PastilhaRequest`, por exemplo, não tem campo de saldo, então não tem como alterar o
+  saldo pelo cadastro, mesmo chamando a API direto. O `UsuarioUpdateRequest` não tem
+  e-mail nem senha, que só mudam pelos caminhos próprios.
+- **Controlar o que sai.** O `UsuarioResponse` não tem o hash da senha, então ele nunca
+  aparece numa resposta. E a entidade pode mudar sem mudar o formato da API.
+- **Juntar dados de mais de um lugar.** O `MovimentacaoResponse` já traz o código e a
+  descrição da pastilha e o nome de quem lançou, e o `IndicadoresResponse` junta numa
+  resposta só tudo o que o painel inicial precisa.
+
+Como fizemos:
+
+- **Os DTOs ficam no pacote `dto/` e são `record`** do Java, que já geram construtor,
+  getters, `equals` e `toString`, e não deixam o valor ser alterado depois de criado.
+- **Os de entrada terminam em `Request`** (`PastilhaRequest`, `MovimentacaoRequest`,
+  `NivelMinimoRequest`, `UsuarioCreateRequest`, `UsuarioUpdateRequest`,
+  `AlterarSenhaRequest`). Neles ficam as validações do Bean Validation, como
+  `@NotBlank`, `@Size` e `@Positive`, com a mensagem de erro em português. O controller
+  recebe o DTO com `@Valid`, e se algum campo estiver errado a requisição nem chega ao
+  service: o `ApiExceptionHandler` devolve 400 com a lista de campos e mensagens.
+- **Os de saída terminam em `Response`** (`PastilhaResponse`, `MovimentacaoResponse`,
+  `UsuarioResponse` e os de indicadores). Cada um tem um método `de(...)` que recebe a
+  entidade e monta o DTO, como em `PastilhaResponse.de(pastilha)`.
+- **A conversão acontece no service.** O service recebe o DTO de entrada, copia os
+  campos para a entidade, aplica as regras de negócio, salva pelo repository e devolve o
+  DTO de saída. Assim a entidade não sai da camada de serviço.
+- **As anotações `@Schema`** nos DTOs de entrada dão a descrição e o exemplo de cada campo
+  que aparecem no Swagger.
+
+O caminho de um cadastro de pastilha fica assim:
+
+```
+JSON --> PastilhaRequest (validado com @Valid) --> PastilhaService --> Pastilha (entidade)
+     --> PastilhaRepository (banco) --> PastilhaResponse.de(...) --> JSON
+```
+
 ## Decisões que tomamos
 
 **O saldo fica guardado na própria pastilha.** Pensamos em calcular o saldo somando
@@ -278,6 +341,14 @@ o login se ela cair), token JWT (exigiria refazer o login das telas e o CSRF) e
 guardar a sessão no PostgreSQL com o Spring Session JDBC. Ficamos com a última, que
 não mudou nenhuma tela nem regra: só uma dependência, uma migration e o `Usuario`
 passando a ser `Serializable`, porque a sessão é gravada em bytes.
+
+**HTTP Basic para clientes fora do navegador.** Para demonstrar a API no Postman,
+o login por formulário com cookie e token CSRF dava trabalho em toda requisição. A API
+passou a aceitar também o e-mail e a senha no cabeçalho `Authorization`. Quem manda esse
+cabeçalho não precisa do token CSRF, porque um site de terceiros não consegue incluí-lo
+numa requisição. A resposta de erro não manda o cabeçalho `WWW-Authenticate`, para o
+navegador não abrir a janela de senha quando a sessão das telas expira. O ponto fraco é
+que, sem HTTPS, a senha trafega sem criptografia.
 
 **A permissão é conferida no backend, não só na tela.** O operador não vê os botões de
 cadastro, mas mesmo que chame a API direto recebe 403. As regras ficam todas juntas
@@ -346,8 +417,8 @@ Cadastrar, editar e inativar pastilhas, e tudo de `/api/v1/usuarios`: só ADMIN.
 | 02/10 | Alertas e indicadores (RF09, RF11) | **feito** |
 | 09/10 | Login, perfis de usuário e senha criptografada (RF12, RF13) | **feito** |
 | 16/10 | Telas em Thymeleaf | **feito** |
-| 30/10 | Testes e relatório em CSV (RF14) | **feito** — 176 testes |
-| 13/11 | Publicar na AWS EC2 | `Dockerfile` e `docker-compose.yml` prontos, falta subir a instância |
+| 30/10 | Testes e relatório em CSV (RF14) | **feito** — 201 testes |
+| 13/11 | Publicar na AWS EC2 | **feito** — Docker Compose numa EC2 |
 
 Adiantamos as telas, e junto com elas as movimentações, porque o painel e a tela de
 movimentação não teriam o que mostrar sem esses endpoints prontos.
