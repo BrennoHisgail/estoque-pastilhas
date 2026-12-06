@@ -49,7 +49,9 @@ for candidato in python3 python; do
     fi
 done
 [ -n "$PYTHON" ] || { echo "ERRO: Python nao encontrado" >&2; exit 1; }
-"$PYTHON" - "$PACOTE" "$JAR" "$BEANSTALK" <<'PY'
+# Caminhos no formato C:/... para o Python do Windows (no Linux ficam iguais)
+win() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else echo "$1"; fi; }
+"$PYTHON" - "$(win "$PACOTE")" "$(win "$JAR")" "$(win "$BEANSTALK")" <<'PY'
 import os, sys, zipfile
 
 pacote, jar, beanstalk = sys.argv[1:4]

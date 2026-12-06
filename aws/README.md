@@ -84,7 +84,7 @@ nada, e rodar depois de mudar o código publica uma versão nova.
 **Implantar**, na raiz do repositório:
 
 ```bash
-bash aws/implantar.sh                # pede a senha do banco (mínimo 12 caracteres)
+bash aws/implantar.sh                # pede a senha do banco (mínimo 8 caracteres)
 ```
 
 Na primeira vez leva uns 15 minutos. No final aparece a URL da aplicação. Depois:

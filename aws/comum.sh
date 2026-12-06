@@ -3,6 +3,9 @@
 
 export AWS_DEFAULT_REGION="${AWS_REGION:-us-east-1}"
 export AWS_PAGER=""
+# Git Bash no Windows: nao converter argumentos como "/dev/xvda" em caminhos
+# do Windows. Os caminhos de arquivo sao convertidos a mao pela funcao caminho().
+export MSYS_NO_PATHCONV=1
 
 # Nomes dos recursos criados na AWS
 APP="estoque-pastilhas"
