@@ -16,3 +16,6 @@ application-local.yml
 
 .DS_Store
 Thumbs.db
+
+# Pacote gerado para o Elastic Beanstalk (aws/beanstalk/empacotar.sh)
+aws/dist/

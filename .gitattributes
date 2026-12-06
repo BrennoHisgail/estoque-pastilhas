@@ -1,0 +1,6 @@
+# Scripts e arquivos que rodam no Linux (EC2, Elastic Beanstalk) precisam de
+# quebra de linha LF mesmo quando o repositorio e clonado no Windows.
+*.sh        text eol=lf
+Procfile    text eol=lf
+*.config    text eol=lf
+mvnw        text eol=lf
