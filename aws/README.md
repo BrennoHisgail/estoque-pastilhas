@@ -1,5 +1,8 @@
 # Implantação na AWS: Elastic Beanstalk + PostgreSQL em EC2 dedicado
 
+Computação em Nuvem, UniSENAI, 2026. Equipe 7: Brenno Meurer, Vinícius Barcellos,
+Pedro Ptelzi, Pedro Luis e João Ferrari.
+
 Este guia mostra como publicar o back-end do controle de estoque de pastilhas no
 AWS Academy Learner Lab. A aplicação roda no **AWS Elastic Beanstalk** e o banco
 PostgreSQL roda num **EC2 dedicado**, instalado e administrado pela equipe.
