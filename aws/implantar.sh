@@ -35,11 +35,11 @@ etapa "Conferindo as credenciais da AWS"
 conferir_credenciais
 
 if [ -z "${DB_PASSWORD:-}" ]; then
-    read -rsp "    Senha do banco (minimo 12 caracteres): " DB_PASSWORD; echo
+    read -rsp "    Senha do banco (minimo 8 caracteres): " DB_PASSWORD; echo
     read -rsp "    Repita a senha: " CONFIRMA; echo
     [ "$DB_PASSWORD" = "$CONFIRMA" ] || erro "as senhas nao conferem"
 fi
-[ "${#DB_PASSWORD}" -ge 12 ] || erro "a senha do banco precisa ter pelo menos 12 caracteres"
+[ "${#DB_PASSWORD}" -ge 8 ] || erro "a senha do banco precisa ter pelo menos 8 caracteres"
 
 # ---------------------------------------------------------------------------
 etapa "Gerando o pacote da aplicacao"
@@ -94,7 +94,7 @@ garantir_sg() {   # nome descricao
 liberar() {   # sg-id descricao args...
     local sg="$1" desc="$2"; shift 2
     local saida
-    if saida="$("$AWS_CLI" ec2 authorize-security-group-ingress --group-id "$sg" "$@" 2>&1)"; then
+    if saida="$(aws_cli ec2 authorize-security-group-ingress --group-id "$sg" "$@" 2>&1)"; then
         info "Regra criada: $desc"
     elif echo "$saida" | grep -q "InvalidPermission.Duplicate"; then
         info "Regra ja existe: $desc"
@@ -251,7 +251,7 @@ PY
 
 if [ "$MODO" = "criar" ]; then
     PILHA="$(awsc elasticbeanstalk list-available-solution-stacks \
-        --query "SolutionStacks[?contains(@, 'Amazon Linux 2023') && contains(@, 'Corretto 21')] | [0]" --output text)"
+        --query "SolutionStacks[?contains(@, 'Amazon Linux 2023') && ends_with(@, 'running Corretto 21')] | [0]" --output text)"
     [ "$PILHA" != "None" ] || erro "plataforma Corretto 21 / Amazon Linux 2023 nao encontrada"
     info "Plataforma: $PILHA"
 

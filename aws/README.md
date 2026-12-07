@@ -1,5 +1,8 @@
 # Implantação na AWS: Elastic Beanstalk + PostgreSQL em EC2 dedicado
 
+Computação em Nuvem, UniSENAI, 2026. Equipe 7: Brenno Meurer, Vinícius Barcellos,
+Pedro Ptelzi, Pedro Luis e João Ferrari.
+
 Este guia mostra como publicar o back-end do controle de estoque de pastilhas no
 AWS Academy Learner Lab. A aplicação roda no **AWS Elastic Beanstalk** e o banco
 PostgreSQL roda num **EC2 dedicado**, instalado e administrado pela equipe.
@@ -56,6 +59,8 @@ aws/
     consultar.sh                roda as consultas no banco por SSH
   testes/
     testar-api.sh               roteiro de testes com curl (13 passos)
+    demonstrar-persistencia.sh  reinicia o banco e troca a instância da aplicação,
+                                conferindo os dados antes e depois
     estoque-pastilhas.postman_collection.json
                                 a mesma sequência no Postman, com asserções
     gerar-postman.py            gera a collection acima
@@ -84,7 +89,7 @@ nada, e rodar depois de mudar o código publica uma versão nova.
 **Implantar**, na raiz do repositório:
 
 ```bash
-bash aws/implantar.sh                # pede a senha do banco (mínimo 12 caracteres)
+bash aws/implantar.sh                # pede a senha do banco (mínimo 8 caracteres)
 ```
 
 Na primeira vez leva uns 15 minutos. No final aparece a URL da aplicação. Depois:
@@ -253,6 +258,13 @@ A última consulta do arquivo mostra os IPs das instâncias do Beanstalk conecta
 banco, o que comprova a integração entre os dois serviços.
 
 ## Passo 6: demonstrar persistência, disponibilidade e escalabilidade
+
+Os itens 1 e 2 abaixo estão automatizados em um script, que registra cada evento com
+o horário:
+
+```bash
+ADMIN_SENHA=admin123 bash aws/testes/demonstrar-persistencia.sh
+```
 
 1. **Os dados não dependem da aplicação.** Cadastre pela API e depois, no Beanstalk,
    use **Actions > Rebuild environment** (recria as instâncias) ou termine a instância
